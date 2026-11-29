@@ -185,17 +185,11 @@ export function getAdminAccounts(): AdminAccount[] {
 
 export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
   if (isSupabaseConfigured()) {
-    try {
-      const token = sessionStorage.getItem("cm_session_token") || "";
-      const list = await callSupabaseRpc<AdminAccount[]>("list_admin_accounts", {
-        p_session_token: token,
-      });
-      if (Array.isArray(list)) {
-        return list.map((a) => ({ ...a, passwordHash: "" }));
-      }
-    } catch (e) {
-      console.error("Failed to fetch cloud admin accounts:", e);
-    }
+    const token = sessionStorage.getItem("cm_session_token") || "";
+    const list = await callSupabaseRpc<AdminAccount[]>("list_admin_accounts", {
+      p_session_token: token,
+    });
+    return Array.isArray(list) ? list.map((a) => ({ ...a, passwordHash: "" })) : [];
   }
   return getAdminAccounts();
 }

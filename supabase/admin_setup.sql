@@ -53,7 +53,7 @@ create or replace function public._require_admin_session(p_session_token text)
 returns public.admin_sessions
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_sess public.admin_sessions%rowtype;
@@ -80,7 +80,7 @@ create or replace function public.verify_admin_login(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_clean_user text := lower(trim(coalesce(p_username, '')));
@@ -169,7 +169,7 @@ create or replace function public.logout_admin_session(p_session_token text)
 returns void
 language sql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
   delete from public.admin_sessions where token = coalesce(p_session_token, '');
 $$;
@@ -179,7 +179,7 @@ create or replace function public.list_admin_accounts(p_session_token text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_sess public.admin_sessions%rowtype;
@@ -212,7 +212,7 @@ create or replace function public.create_admin_account_rpc(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_sess public.admin_sessions%rowtype;
@@ -268,7 +268,7 @@ create or replace function public.update_admin_account_rpc(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_sess public.admin_sessions%rowtype;
@@ -337,7 +337,7 @@ create or replace function public.delete_admin_account_rpc(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_sess public.admin_sessions%rowtype;

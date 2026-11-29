@@ -78,6 +78,7 @@ import {
   importAdminSyncToken,
   AdminAccount,
 } from "@/lib/security-service";
+import { isSupabaseConfigured } from "@/lib/supabase-admin";
 import InstituteEditorModal from "@/components/admin/InstituteEditorModal";
 import { useToast } from "@/hooks/use-toast";
 
@@ -212,10 +213,16 @@ export default function AdminDashboard() {
     setNewInstRequests(getNewInstituteRequests());
     setStudentApplications(getDirectStudentApplications());
     setAuditLogs(getSecurityAuditLogs());
-    setAdminAccounts(getAdminAccounts());
-    fetchAdminAccounts().then((list) => {
-      if (Array.isArray(list)) setAdminAccounts(list);
-    });
+    if (!isSupabaseConfigured()) {
+      setAdminAccounts(getAdminAccounts());
+    }
+    fetchAdminAccounts()
+      .then((list) => {
+        if (Array.isArray(list)) setAdminAccounts(list);
+      })
+      .catch((err) => {
+        console.error("Admin list fetch failed:", err);
+      });
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -526,16 +533,19 @@ export default function AdminDashboard() {
   };
 
   const handleCopySyncLink = async (acc: AdminAccount) => {
-    const token = exportAdminSyncToken(acc);
-    const link = `${window.location.origin}${window.location.pathname}#/admin?sync=${token}`;
+    const link = isSupabaseConfigured()
+      ? `${window.location.origin}${window.location.pathname}#/admin`
+      : `${window.location.origin}${window.location.pathname}#/admin?sync=${exportAdminSyncToken(acc)}`;
     try {
       await navigator.clipboard.writeText(link);
       toast({
-        title: "Admin Sync Link Copied",
-        description: `Send this link to '${acc.username}' so they can log in from their own browser or device.`,
+        title: isSupabaseConfigured() ? "Admin Login Link Copied" : "Admin Sync Link Copied",
+        description: isSupabaseConfigured()
+          ? `Share this direct login URL with '${acc.username}'. They can log in from any device using their username, password, and phone.`
+          : `Send this link to '${acc.username}' so they can log in from their own browser or device.`,
       });
     } catch {
-      window.prompt(`Copy this Admin Sync Link for ${acc.username}:`, link);
+      window.prompt(`Copy this Admin Login Link for ${acc.username}:`, link);
     }
   };
 
@@ -1169,9 +1179,15 @@ export default function AdminDashboard() {
                   </CardTitle>
                   <CardDescription className="text-xs text-slate-400 space-y-1">
                     <div>Each admin profile must register up to 2 verified mobile numbers. Admin login requires Username, Password, and one of these registered phone numbers.</div>
-                    <div className="text-[11px] text-amber-300/90">
-                      Note: Because this site runs statically on GitHub Pages without a backend database, new admins are saved in this browser only. Click <strong>Sync Link</strong> on a co-admin's card and send it to them to enable login on their own device or browser.
-                    </div>
+                    {isSupabaseConfigured() ? (
+                      <div className="text-[11px] text-emerald-300/90">
+                        Cloud Connected (Supabase): All admin accounts created here work directly from any device or browser at the standard Admin login page.
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-amber-300/90">
+                        Note: Local storage mode active. Click <strong>Sync Link</strong> on a co-admin's card to enable login on another browser or device.
+                      </div>
+                    )}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1210,9 +1226,9 @@ export default function AdminDashboard() {
                             variant="outline"
                             onClick={() => handleCopySyncLink(acc)}
                             className="h-6 text-[11px] border-emerald-500/40 text-emerald-400 hover:bg-emerald-950/40 px-2"
-                            title="Copy link to allow this admin to log in on another browser or device"
+                            title={isSupabaseConfigured() ? "Copy direct Admin Login URL" : "Copy link to allow this admin to log in on another browser or device"}
                           >
-                            <Share2 className="h-3 w-3 mr-1" /> Sync Link
+                            <Share2 className="h-3 w-3 mr-1" /> {isSupabaseConfigured() ? "Login URL" : "Sync Link"}
                           </Button>
 
                           {acc.role !== "super_admin" && (
