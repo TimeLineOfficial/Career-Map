@@ -34,9 +34,17 @@ function escHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
+const isVercel = Boolean(process.env.VERCEL);
+
+function toPublicUrl(routePath) {
+  if (routePath === '/' || routePath === '') return `${siteOrigin}/`;
+  const clean = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  // GitHub Pages serves directory/index.html with HTTP 200 at trailing slash (and 301-redirects without it)
+  return isVercel ? `${siteOrigin}${clean}` : `${siteOrigin}${clean.replace(/\/+$/, '')}/`;
+}
+
 function renderHtmlPage({ routePath, title, description, bodyHtml, jsonLd }) {
-  const cleanRoute = routePath === '/' ? '' : routePath.startsWith('/') ? routePath : `/${routePath}`;
-  const canonicalUrl = `${siteOrigin}${cleanRoute}`;
+  const canonicalUrl = toPublicUrl(routePath);
 
   let html = templateHtml;
 
@@ -147,14 +155,14 @@ async function run() {
   }
 
   const urlsForSitemap = new Set([
-    `${siteOrigin}/`,
-    `${siteOrigin}/institutes`,
-    `${siteOrigin}/compare`,
-    `${siteOrigin}/blogs`,
-    `${siteOrigin}/career-map`,
-    `${siteOrigin}/jobs`,
-    `${siteOrigin}/jobs/by-goal`,
-    `${siteOrigin}/jobs/by-interest`,
+    toPublicUrl('/'),
+    toPublicUrl('/institutes'),
+    toPublicUrl('/compare'),
+    toPublicUrl('/blogs'),
+    toPublicUrl('/career-map'),
+    toPublicUrl('/jobs'),
+    toPublicUrl('/jobs/by-goal'),
+    toPublicUrl('/jobs/by-interest'),
   ]);
 
   // 3. Prerender core section pages
@@ -225,7 +233,7 @@ async function run() {
 
   for (const [citySlug, info] of cityGroups.entries()) {
     const routePath = `/colleges/${citySlug}`;
-    urlsForSitemap.add(`${siteOrigin}${routePath}`);
+    urlsForSitemap.add(toPublicUrl(routePath));
 
     const listItemsHtml = info.list
       .map(
@@ -264,7 +272,7 @@ async function run() {
   // 5. Prerender Individual Institute Pages (/institute/<id>)
   for (const inst of institutes) {
     const routePath = `/institute/${inst.id}`;
-    urlsForSitemap.add(`${siteOrigin}${routePath}`);
+    urlsForSitemap.add(toPublicUrl(routePath));
     const citySlug = (inst.location?.city || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const title = `${inst.name} — Fees, Placements, Cutoff & Audit | CareerMap`;
     const desc =
@@ -297,7 +305,7 @@ async function run() {
   // 6. Prerender Individual Blog Article Pages (/blogs/<slug>)
   for (const post of blogs) {
     const routePath = `/blogs/${post.slug}`;
-    urlsForSitemap.add(`${siteOrigin}${routePath}`);
+    urlsForSitemap.add(toPublicUrl(routePath));
     const title = `${post.title} | CareerMap`;
     const desc = post.summary;
     const paragraphsHtml = String(post.content || '')
