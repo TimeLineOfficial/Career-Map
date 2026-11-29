@@ -33,7 +33,7 @@ export default function EnhancedNavigation() {
           description: "Search 500+ schools and colleges with verified placement data",
         },
         {
-          label: "Side-by-Side Compare",
+          label: "Compare",
           href: "/compare",
           description: "Compare pros, cons, packages & ratings between colleges",
         },

@@ -38,6 +38,8 @@ import {
   Compass,
   MessageSquare,
   BookOpen,
+  Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import StudentReviewsSection from "./StudentReviewsSection";
 
@@ -67,6 +69,7 @@ export default function InstituteDetailModal({
   const [activeTab, setActiveTab] = useState("overview");
   const [photoFilter, setPhotoFilter] = useState<string>("all");
   const [photoTypeFilter, setPhotoTypeFilter] = useState<"all" | "highlight" | "ground_reality">("all");
+  const [showVerificationDetails, setShowVerificationDetails] = useState(false);
 
   const isPlacementVerified = institute.placement.status === "verified";
   const isAuditVerified = institute.audit.status === "verified";
@@ -80,9 +83,16 @@ export default function InstituteDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0 border-0 shadow-2xl">
+      <DialogContent
+        onScroll={(e) => {
+          if (e.currentTarget.scrollTop > 80 && showVerificationDetails) {
+            setShowVerificationDetails(false);
+          }
+        }}
+        className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0 border-0 shadow-2xl"
+      >
         {/* Top Header Banner with Map Theme Accents */}
-        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-4 sm:p-6 rounded-t-lg overflow-hidden">
+        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-4 pr-12 sm:p-6 sm:pr-12 rounded-t-lg overflow-hidden">
           {/* Subtle Map Grid Background */}
           <div
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -202,16 +212,44 @@ export default function InstituteDetailModal({
 
         {/* Content Tabs */}
         <div className="p-3 sm:p-6 min-w-0">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 w-full h-auto gap-1 bg-muted/60 p-1 text-[11px] sm:text-xs">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="placement">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+            <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 w-full h-auto gap-1.5 bg-transparent p-0 text-[11px] sm:text-xs">
+              <TabsTrigger
+                value="overview"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Overview
+              </TabsTrigger>
+              <TabsTrigger
+                value="placement"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
                 {isSchool ? "Academic Track" : "Placement Records"}
               </TabsTrigger>
-              <TabsTrigger value="audit">Campus Audit & Labs</TabsTrigger>
-              <TabsTrigger value="photos">Photos ({institute.photos.length})</TabsTrigger>
-              <TabsTrigger value="comparison">Pros & Cons</TabsTrigger>
-              <TabsTrigger value="reviews">Reviews ({institute.reviews?.length || 0})</TabsTrigger>
+              <TabsTrigger
+                value="audit"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Campus Audit & Labs
+              </TabsTrigger>
+              <TabsTrigger
+                value="photos"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Photos ({institute.photos.length})
+              </TabsTrigger>
+              <TabsTrigger
+                value="comparison"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Pros & Cons
+              </TabsTrigger>
+              <TabsTrigger
+                value="reviews"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Reviews ({institute.reviews?.length || 0})
+              </TabsTrigger>
             </TabsList>
 
             {/* TAB 1: OVERVIEW */}
@@ -435,42 +473,63 @@ export default function InstituteDetailModal({
               ) : (
                 // COLLEGE VIEW: CORPORATE PLACEMENTS
                 <div className="space-y-6">
-                  {/* Notice Banner with Verified vs Unverified Claim Tag */}
+                  {/* Compact Notice Banner (Click to expand details, auto-collapses on scroll) */}
                   <div
-                    className={`p-4 rounded-xl border flex items-start gap-3 ${
+                    className={`rounded-xl border transition-all ${
                       isPlacementVerified
                         ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
                         : "bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200"
                     }`}
                   >
-                    {isPlacementVerified ? (
-                      <ShieldCheck className="h-6 w-6 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertTriangle className="h-6 w-6 text-amber-600 flex-shrink-0 mt-0.5" />
-                    )}
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm">
-                          {isPlacementVerified
-                            ? "Verified by CareerMap"
-                            : "Unverified Claim (Self-Reported by College)"}
+                    <button
+                      type="button"
+                      onClick={() => setShowVerificationDetails((prev) => !prev)}
+                      className="w-full p-3 sm:p-3.5 flex items-center justify-between gap-2 text-left"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        {isPlacementVerified ? (
+                          <ShieldCheck className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0" />
+                        )}
+                        <span className="font-bold text-xs sm:text-sm">
+                          {isPlacementVerified ? "Verified by CareerMap" : "Unverified Claim"}
                         </span>
-                        <Badge className={isPlacementVerified ? "bg-emerald-600 text-white text-[10px]" : "bg-amber-600 text-white text-[10px]"}>
-                          Claimed Placement Rate: {institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%
+                        <Badge
+                          className={
+                            isPlacementVerified
+                              ? "bg-emerald-600 text-white text-[10px] py-0 px-2"
+                              : "bg-amber-600 text-white text-[10px] py-0 px-2"
+                          }
+                        >
+                          Claimed Rate: {institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%
                         </Badge>
                       </div>
-                      <p className="text-xs opacity-90">{institute.placement.badgeNotice}</p>
-                      {!isPlacementVerified && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="mt-2 text-xs border-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-normal h-auto text-left py-1.5 px-3 max-w-full"
-                          onClick={() => onOpenPlacementVerification(institute)}
-                        >
-                          Request Placement Verification
-                        </Button>
-                      )}
-                    </div>
+                      <span className="text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 opacity-80">
+                        {showVerificationDetails ? "Hide" : "Details"}
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            showVerificationDetails ? "rotate-180" : ""
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    {showVerificationDetails && (
+                      <div className="px-3 pb-3 sm:px-3.5 sm:pb-3.5 pt-1 border-t border-current/15 space-y-2">
+                        <p className="text-xs opacity-90">{institute.placement.badgeNotice}</p>
+                        {!isPlacementVerified && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs border-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-normal h-auto text-left py-1.5 px-3 max-w-full"
+                            onClick={() => onOpenPlacementVerification(institute)}
+                          >
+                            Request Placement Verification
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Placement Stats Summary: Top, Average, Median, Lowest + Claimed % */}
@@ -875,12 +934,16 @@ export default function InstituteDetailModal({
           <div className="mt-8 pt-4 border-t flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant={isCompared ? "destructive" : "outline"}
                 size="sm"
-                className="text-xs"
+                className={`text-xs font-bold gap-1.5 rounded-full px-4 shadow-md transition-all ${
+                  isCompared
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white"
+                    : "bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 hover:from-indigo-700 hover:via-blue-700 hover:to-purple-700 text-white"
+                }`}
                 onClick={() => onToggleCompare(institute)}
               >
-                {isCompared ? "Remove from Comparison" : "+ Add to Side-by-Side Compare"}
+                <Sparkles className="h-3.5 w-3.5" />
+                {isCompared ? "Added to Compare ✓" : "Compare"}
               </Button>
               {institute.contact.phone && (
                 <a

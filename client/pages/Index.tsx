@@ -113,13 +113,13 @@ export default function Index() {
     },
     {
       icon: Scale,
-      title: "Side-by-Side Compare",
+      title: "Compare",
       description:
-        "Compare actual packages, pros, cons, reviews & ratings side-by-side.",
+        "Compare actual packages, pros, cons, reviews & ratings cleanly.",
       color: "from-indigo-600 to-purple-600",
       href: "/compare",
-      badge: "Decision Engine",
-      highlight: "Direct Comparison",
+      badge: "Compare",
+      highlight: "Direct Metrics Comparison",
     },
     {
       icon: Target,

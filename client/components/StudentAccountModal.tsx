@@ -43,6 +43,7 @@ import {
   consumePendingGoalSaveDraft,
   mergeStudentDraft,
 } from "@/lib/student-account";
+import { ALL_INDIA_CITIES as ALL_INDIAN_CITIES } from "@/lib/all-india-cities";
 
 export type { StudentProfile };
 
@@ -51,64 +52,6 @@ interface StudentAccountModalProps {
   onClose: () => void;
   onSelectInstitute?: (institute: Institute) => void;
 }
-
-const ALL_INDIAN_CITIES = [
-  "Delhi NCR",
-  "New Delhi",
-  "Noida",
-  "Greater Noida",
-  "Ghaziabad",
-  "Faridabad",
-  "Gurgaon / Gurugram",
-  "Lucknow",
-  "Kanpur",
-  "Varanasi",
-  "Prayagraj",
-  "Mirzapur",
-  "Agra",
-  "Gorakhpur",
-  "Meerut",
-  "Bareilly",
-  "Aligarh",
-  "Mumbai",
-  "Pune",
-  "Nagpur",
-  "Nashik",
-  "Bangalore / Bengaluru",
-  "Hyderabad",
-  "Chennai",
-  "Coimbatore",
-  "Kolkata",
-  "Jaipur",
-  "Kota",
-  "Jodhpur",
-  "Udaipur",
-  "Chandigarh",
-  "Dehradun",
-  "Roorkee",
-  "Patna",
-  "Gaya",
-  "Bhopal",
-  "Indore",
-  "Ahmedabad",
-  "Surat",
-  "Vadodara",
-  "Bhubaneswar",
-  "Cuttack",
-  "Ranchi",
-  "Jamshedpur",
-  "Dhanbad",
-  "Guwahati",
-  "Silchar",
-  "Kochi",
-  "Kozhikode",
-  "Thiruvananthapuram",
-  "Visakhapatnam",
-  "Jammu",
-  "Srinagar",
-  "Panaji / Goa",
-  "Abroad (USA, UK, Canada, Singapore, Germany, Australia)",
-];
 
 const STAGES_LIST = [
   "Class 8th–9th (Foundation)",

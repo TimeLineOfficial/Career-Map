@@ -1,25 +1,27 @@
-// Service Worker for CareerMap - Performance Optimization
-const CACHE_NAME = "careermap-v1";
-const STATIC_CACHE = "careermap-static-v1";
+// Service Worker for CareerMap - Base-Path Safe Performance Optimization
+const CACHE_NAME = "careermap-v2";
+const STATIC_CACHE = "careermap-static-v2";
+const SCOPE_URL = self.registration ? self.registration.scope : "/";
 
-// Assets to cache on install
+// Assets to cache on install relative to Service Worker scope (works on GitHub Pages /Career-Map/ and Vercel /)
 const STATIC_ASSETS = [
-  "/",
-  "/logo.svg",
-  "/logo.png",
-  "/CareerMap_unified_payload.json",
-  "/placeholder.svg",
+  SCOPE_URL,
+  `${SCOPE_URL}logo.svg`,
+  `${SCOPE_URL}placeholder.svg`,
 ];
 
-// Install event - cache static assets
+// Install event - cache valid static assets safely
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => {
-        console.log("Caching static assets");
-        return cache.addAll(STATIC_ASSETS);
-      })
+      .then((cache) =>
+        Promise.all(
+          STATIC_ASSETS.map((url) =>
+            cache.add(url).catch(() => null)
+          )
+        )
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -59,40 +61,37 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first for HTML navigations so updated deployments appear immediately
+  if (request.mode === "navigate" || (request.headers.get("accept") || "").includes("text/html")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((m) => m || caches.match(SCOPE_URL)))
+    );
+    return;
+  }
+
+  // Stale/cache-first for immutable hashed assets
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
-        // Return cached version if available
         return cachedResponse;
       }
 
-      // Otherwise fetch from network
       return fetch(request)
         .then((response) => {
-          // Don't cache if not a valid response
-          if (
-            !response ||
-            response.status !== 200 ||
-            response.type !== "basic"
-          ) {
+          if (!response || response.status !== 200 || response.type !== "basic") {
             return response;
           }
-
-          // Clone the response
           const responseToCache = response.clone();
-
-          // Cache the response
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
           return response;
-        })
-        .catch(() => {
-          // Return offline fallback for HTML pages
-          if (request.headers.get("accept").includes("text/html")) {
-            return caches.match("/");
-          }
         });
     }),
   );

@@ -86,7 +86,7 @@ export default function InstituteCompare() {
         <Scale className="h-12 w-12 text-blue-600 mx-auto" />
         <h2 className="text-2xl font-bold">No Institutions Selected for Comparison</h2>
         <p className="text-xs text-muted-foreground">
-          Please select 2 or more schools/colleges from our directory to view their side-by-side analysis.
+          Please select 2 or more schools/colleges from our directory to compare them.
         </p>
         <Button onClick={() => navigate("/institutes")} className="text-xs">
           Browse Institutions Directory
@@ -98,86 +98,197 @@ export default function InstituteCompare() {
   const { institutes, verdict } = comparisonData;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950/50 py-5 px-4">
-      <div className="container max-w-7xl mx-auto space-y-5">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950/50 py-3 px-2.5 sm:py-5 sm:px-4">
+      <div className="container max-w-7xl mx-auto space-y-3 sm:space-y-5">
         {/* Compact Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 border-b pb-2.5 sm:pb-3">
           <div className="space-y-0.5">
             <Link
               to="/institutes"
-              className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to Institutes Directory
+              <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> Back to Directory
             </Link>
-            <h1 className="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
-              <Scale className="h-5 w-5 text-blue-600" />
-              Side-by-Side Institutional Comparison
+            <h1 className="text-lg sm:text-2xl font-extrabold flex items-center gap-1.5 sm:gap-2">
+              <Scale className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+              Compare Institutions
             </h1>
           </div>
 
           {/* Add candidate dropdown */}
           {institutes.length < 4 && (
-            <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
               <select
                 value={candidateToAdd}
                 onChange={(e) => setCandidateToAdd(e.target.value)}
-                className="w-full sm:w-auto min-w-0 flex-1 px-3 py-1.5 border rounded-md bg-background text-xs truncate"
+                className="w-full sm:w-auto min-w-0 flex-1 px-2.5 py-1 border rounded-md bg-background text-[11px] sm:text-xs h-8 truncate"
               >
-                <option value="">+ Add another institute to compare...</option>
+                <option value="">+ Add institute...</option>
                 {allInstitutes
                   .filter((i) => !selectedIds.includes(i.id))
                   .map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.location.city})
+                      {i.shortName || i.name} ({i.location.city})
                     </option>
                   ))}
               </select>
-              <Button size="sm" onClick={addInstitute} disabled={!candidateToAdd} className="text-xs gap-1">
+              <Button size="sm" onClick={addInstitute} disabled={!candidateToAdd} className="text-xs h-8 px-2.5 gap-1 shrink-0">
                 <Plus className="h-3.5 w-3.5" /> Add
               </Button>
             </div>
           )}
         </div>
 
-        {/* VERDICT SUMMARY CARD (Prompt requirement: "Which collage is better than the other due to what things") */}
-        <Card className="border-2 border-indigo-200 dark:border-indigo-900 bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/80 dark:from-slate-900 dark:to-slate-800 shadow-md">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider">
-              <Sparkles className="h-4 w-4" />
-              CareerMap Intelligent Comparison Verdict
+        {/* VERDICT SUMMARY CARD (Compact on Mobile) */}
+        <Card className="border border-indigo-200 dark:border-indigo-900 bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/80 dark:from-slate-900 dark:to-slate-800 shadow-sm">
+          <CardHeader className="p-3 sm:p-5 pb-1.5 sm:pb-2.5">
+            <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400 font-bold text-[10px] sm:text-xs uppercase tracking-wider">
+              <Sparkles className="h-3.5 w-3.5" />
+              Compare Verdict
             </div>
-            <CardTitle className="text-lg font-extrabold text-indigo-950 dark:text-indigo-100">
-              Comparative Analysis Summary
+            <CardTitle className="text-sm sm:text-lg font-extrabold text-indigo-950 dark:text-indigo-100">
+              Key Differences
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-xs">
-            <p className="text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-200">
+          <CardContent className="p-3 sm:p-5 pt-0 space-y-2.5 text-xs">
+            <p className="text-[11px] sm:text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
               {verdict.summary}
             </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-              <div className="p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
-                <span className="text-[11px] text-muted-foreground block">Top Placement Leader</span>
-                <span className="font-bold text-emerald-600">{verdict.categoryWins.placement}</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <div className="p-2 sm:p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
+                <span className="text-[10px] text-muted-foreground block">Placements</span>
+                <span className="font-bold text-[11px] sm:text-xs text-emerald-600 line-clamp-1">{verdict.categoryWins.placement}</span>
               </div>
-              <div className="p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
-                <span className="text-[11px] text-muted-foreground block">Best Budget & ROI</span>
-                <span className="font-bold text-blue-600">{verdict.categoryWins.fees}</span>
+              <div className="p-2 sm:p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
+                <span className="text-[10px] text-muted-foreground block">Best Budget</span>
+                <span className="font-bold text-[11px] sm:text-xs text-blue-600 line-clamp-1">{verdict.categoryWins.fees}</span>
               </div>
-              <div className="p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
-                <span className="text-[11px] text-muted-foreground block">Top Infrastructure & Labs</span>
-                <span className="font-bold text-indigo-600">{verdict.categoryWins.infrastructure}</span>
+              <div className="p-2 sm:p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
+                <span className="text-[10px] text-muted-foreground block">Infra &amp; Labs</span>
+                <span className="font-bold text-[11px] sm:text-xs text-indigo-600 line-clamp-1">{verdict.categoryWins.infrastructure}</span>
               </div>
-              <div className="p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
-                <span className="text-[11px] text-muted-foreground block">Academic & Faculty Excellence</span>
-                <span className="font-bold text-purple-600">{verdict.categoryWins.academics}</span>
+              <div className="p-2 sm:p-3 bg-white/80 dark:bg-slate-900/80 rounded-lg border">
+                <span className="text-[10px] text-muted-foreground block">Academics</span>
+                <span className="font-bold text-[11px] sm:text-xs text-purple-600 line-clamp-1">{verdict.categoryWins.academics}</span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* SIDE-BY-SIDE MATRIX */}
-        <div className="overflow-x-auto border rounded-2xl bg-white dark:bg-slate-900 shadow-sm">
+        {/* MOBILE COMPACT COMPARE VIEW (Zero Horizontal Overflow) */}
+        <div className="md:hidden space-y-3">
+          {/* Selected Institutes Compact Strip */}
+          <div className="grid grid-cols-2 gap-2">
+            {institutes.map((inst) => (
+              <Card key={`m_hdr_${inst.id}`} className="border bg-card">
+                <CardContent className="p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <Badge
+                      className={`text-[9px] px-1.5 py-0 ${
+                        inst.type === "school"
+                          ? "bg-amber-400 text-amber-950"
+                          : "bg-emerald-400 text-emerald-950"
+                      }`}
+                    >
+                      {inst.type === "school" ? "School" : "College"}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => removeInstitute(inst.id)}
+                      className="text-muted-foreground hover:text-red-500 text-xs px-1"
+                      aria-label={`Remove ${inst.shortName || inst.name}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <h3 className="font-bold text-xs leading-tight line-clamp-2">{inst.shortName || inst.name}</h3>
+                  <div className="text-[10px] text-muted-foreground flex items-center gap-0.5 truncate">
+                    <MapPin className="h-2.5 w-2.5 text-blue-500 shrink-0" />
+                    <span className="truncate">{inst.location.city}</span>
+                  </div>
+                  <div className="flex gap-1 pt-0.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setDetailModalInst(inst)}
+                      className="text-[10px] h-6 px-1.5 flex-1"
+                    >
+                      Profile
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => setApplyModalInst(inst)}
+                      className="text-[10px] h-6 px-1.5 flex-1 bg-blue-600 text-white"
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Mobile Metric Comparison Blocks */}
+          <Card className="border bg-card">
+            <CardContent className="p-2.5 space-y-2 text-[11px]">
+              <div className="font-bold text-xs text-foreground border-b pb-1">Placements &amp; Verification</div>
+              <div className="grid grid-cols-2 gap-2">
+                {institutes.map((inst) => (
+                  <div key={`m_pl_${inst.id}`} className="p-2 rounded-lg bg-muted/30 border space-y-1">
+                    <div className="font-bold text-[10px] truncate text-muted-foreground">{inst.shortName || inst.name}</div>
+                    {inst.type !== "school" ? (
+                      <>
+                        <Badge className={`text-[9px] px-1 py-0 ${inst.placement.status === "verified" ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"}`}>
+                          {inst.placement.status === "verified" ? "Verified" : "Claim Only"}
+                        </Badge>
+                        <div>Avg: <strong className="text-emerald-600">₹{inst.placement.averagePackageLPA}L</strong></div>
+                        <div>Top: <strong className="text-purple-600">₹{inst.placement.highestPackageLPA}L</strong></div>
+                        <div>Rate: <strong>{inst.placement.lastYearPlacementRate}%</strong></div>
+                      </>
+                    ) : (
+                      <Badge className="bg-blue-600 text-white text-[9px] px-1 py-0">100% Board Pass</Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border bg-card">
+            <CardContent className="p-2.5 space-y-2 text-[11px]">
+              <div className="font-bold text-xs text-foreground border-b pb-1">Annual Fees &amp; Ratings</div>
+              <div className="grid grid-cols-2 gap-2">
+                {institutes.map((inst) => (
+                  <div key={`m_fee_${inst.id}`} className="p-2 rounded-lg bg-muted/30 border space-y-1">
+                    <div className="font-bold text-[10px] truncate text-muted-foreground">{inst.shortName || inst.name}</div>
+                    <div className="font-bold text-foreground">₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr</div>
+                    <div className="text-amber-600 font-bold">⭐ {inst.ratings.overall}/10</div>
+                    <div className="text-[10px] text-muted-foreground">Faculty: {inst.ratings.faculty} • Infra: {inst.ratings.infrastructure}</div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border bg-card">
+            <CardContent className="p-2.5 space-y-2 text-[11px]">
+              <div className="font-bold text-xs text-foreground border-b pb-1">Top Advantage &amp; Caution</div>
+              <div className="grid grid-cols-2 gap-2">
+                {institutes.map((inst) => (
+                  <div key={`m_pc_${inst.id}`} className="p-2 rounded-lg bg-muted/30 border space-y-1">
+                    <div className="font-bold text-[10px] truncate text-muted-foreground">{inst.shortName || inst.name}</div>
+                    <p className="text-[10px] text-emerald-700 dark:text-emerald-400 line-clamp-2">✓ {inst.advantages[0]}</p>
+                    <p className="text-[10px] text-rose-700 dark:text-rose-400 line-clamp-2">• {inst.disadvantages[0]}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* DESKTOP/TABLET COMPARE MATRIX */}
+        <div className="hidden md:block overflow-x-auto border rounded-2xl bg-white dark:bg-slate-900 shadow-sm">
           <table className="w-full border-collapse text-xs min-w-[700px]">
             {/* Header Columns */}
             <thead>

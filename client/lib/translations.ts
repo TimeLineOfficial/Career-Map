@@ -44,7 +44,7 @@ export const translations: TranslationStrings = {
     mr: "तुलना करा",
   },
   nav_compare_desc: {
-    en: "Side-by-side college comparison",
+    en: "Compare colleges & schools",
     hi: "संस्थानों की आमने-सामने तुलना",
     bn: "পাশাপাশি কলেজ তুলনা",
     te: "కళాశాలల పక్కపక్కనే పోలిక",

@@ -113,14 +113,15 @@ export const loadFonts = () => {
   }
 };
 
-// Service Worker registration for caching
+// Service Worker registration for caching (base-path aware for GitHub Pages /Career-Map/ and Vercel /)
 export const registerServiceWorker = async () => {
   if ("serviceWorker" in navigator) {
     try {
-      const registration = await navigator.serviceWorker.register("/sw.js");
-      console.log("SW registered: ", registration);
-    } catch (registrationError) {
-      console.log("SW registration failed: ", registrationError);
+      const base = import.meta.env.BASE_URL || "/";
+      const swUrl = `${base.endsWith("/") ? base : `${base}/`}sw.js`;
+      await navigator.serviceWorker.register(swUrl);
+    } catch {
+      // Ignore silently on unsupported environments
     }
   }
 };

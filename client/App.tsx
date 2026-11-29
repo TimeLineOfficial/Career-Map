@@ -3,10 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import { initializeCareerMapData } from "@/lib/data-service";
-import { initializePerformanceOptimizations } from "@/lib/performance-utils";
-import { installPageUnloadSessionClearer, enableDevtoolsDeterrent } from "@/lib/security-service";
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Index from "./pages/Index";
@@ -34,6 +31,14 @@ function LegacyHashRedirect() {
   return null;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   const basename =
     typeof window !== "undefined" && window.location.pathname.startsWith("/Career-Map")
@@ -41,15 +46,17 @@ export default function App() {
       : "/";
 
   useEffect(() => {
-    // Initialize CareerMap data on app startup
-    initializeCareerMapData();
-
-    // Initialize performance optimizations
-    initializePerformanceOptimizations();
-
-    // Security hardening: clear admin session on tab unload/refresh & enable deterrents
-    installPageUnloadSessionClearer();
-    enableDevtoolsDeterrent();
+    // Defer non-critical startup utilities cleanly after first paint
+    const runInit = () => {
+      import("@/lib/data-service").then((m) => m.initializeCareerMapData());
+      import("@/lib/performance-utils").then((m) => m.initializePerformanceOptimizations());
+      import("@/lib/security-service").then((m) => {
+        m.installPageUnloadSessionClearer();
+        m.enableDevtoolsDeterrent();
+      });
+    };
+    const timer = window.setTimeout(runInit, 50);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
@@ -58,6 +65,7 @@ export default function App() {
         <Toaster />
         <Sonner />
         <Router basename={basename}>
+          <ScrollToTop />
           <LegacyHashRedirect />
           <Layout>
             <Suspense fallback={null}>

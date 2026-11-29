@@ -51,45 +51,15 @@ import {
   Award,
   BookOpen,
   X,
+  ChevronDown,
 } from "lucide-react";
-
-// Expanded Pan-India and International Cities (Indian first by default)
-const COMPREHENSIVE_CITIES = [
-  "New Delhi",
-  "Noida",
-  "Greater Noida",
-  "Gurgaon",
-  "Lucknow",
-  "Kanpur",
-  "Varanasi",
-  "Mirzapur",
-  "Prayagraj",
-  "Dehradun",
-  "Roorkee",
-  "Pune",
-  "Mumbai",
-  "Goa",
-  "Bangalore",
-  "Hyderabad",
-  "Chennai",
-  "Kochi",
-  "Kozhikode",
-  "Kolkata",
-  "Jaipur",
-  "Chandigarh",
-  "Patna",
-  "Ranchi",
-  "Jamshedpur",
-  "Dhanbad",
-  "Indore",
-  "Bhopal",
-  "Jammu",
-  "Srinagar",
-  "Guwahati",
-  "Silchar",
-  "Vellore",
-  "Abroad (USA / UK / Global)",
-];
+import { toast } from "sonner";
+import {
+  ALL_INDIA_CITIES,
+  getCitySearchCounts,
+  recordCitySearch,
+  getRankedCities,
+} from "@/lib/all-india-cities";
 
 const CITY_SLUG_MAP: Record<string, string> = {
   "new-delhi": "New Delhi",
@@ -211,11 +181,40 @@ export default function InstitutesDirectory() {
   const [analyzerError, setAnalyzerError] = useState<string>("");
   const [calculatorResult, setCalculatorResult] = useState<StudentRecommendation | null>(null);
 
-  // Toggle multi-select city
+  // Smart Cities State (Top 4 most-searched on top, expandable/contractible + All-India search)
+  const [citySearchInput, setCitySearchInput] = useState("");
+  const [showAllCities, setShowAllCities] = useState(false);
+  const [cityCounts, setCityCounts] = useState<Record<string, number>>(() => getCitySearchCounts());
+  const rankedCities = useMemo(() => getRankedCities(cityCounts), [cityCounts]);
+
+  const matchingCitySuggestions = useMemo(() => {
+    const q = citySearchInput.trim().toLowerCase();
+    if (!q) return [];
+    const uniqueAll = Array.from(new Set([...ALL_INDIA_CITIES, ...rankedCities]));
+    return uniqueAll
+      .filter((c) => c.toLowerCase().includes(q) && !selectedCities.includes(c))
+      .slice(0, 14);
+  }, [citySearchInput, rankedCities, selectedCities]);
+
+  // Toggle multi-select city & track popularity
   const toggleCity = (city: string) => {
+    const isAdding = !selectedCities.includes(city);
+    if (isAdding) {
+      setCityCounts(recordCitySearch(city));
+    }
     setSelectedCities((prev) =>
       prev.includes(city) ? prev.filter((c) => c !== city) : [...prev, city]
     );
+  };
+
+  const handleSelectSearchedCity = (city: string) => {
+    const clean = city.trim();
+    if (!clean) return;
+    setCityCounts(recordCitySearch(clean));
+    if (!selectedCities.includes(clean)) {
+      setSelectedCities((prev) => [...prev, clean]);
+    }
+    setCitySearchInput("");
   };
 
   // Query Results
@@ -301,67 +300,51 @@ export default function InstitutesDirectory() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      {/* CLEAN ELEVATED HEADER BANNER */}
-      <section className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white pt-8 pb-10 px-4 shadow-lg overflow-hidden">
-        {/* Map Grid Texture */}
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: `radial-gradient(circle at 10px 10px, white 2px, transparent 0)`,
-            backgroundSize: "28px 28px",
-          }}
-        />
+      {/* COMPACT HEADER BANNER */}
+      <section className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white pt-3 pb-3.5 sm:pt-5 sm:pb-5 px-3 sm:px-4 shadow-md overflow-hidden">
+        <div className="container max-w-7xl mx-auto relative z-10 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">
+              Schools &amp; Colleges
+            </h1>
 
-        <div className="container max-w-7xl mx-auto relative z-10 space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1 max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold backdrop-blur-sm">
-                <Compass className="h-3.5 w-3.5 text-amber-300" />
-                <span>India's 100% Transparent School & College Navigation Map</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                Schools & Colleges Directory
-              </h1>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <Button
                 size="sm"
                 onClick={() => setShowCalculator(!showCalculator)}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs gap-1.5 shadow-md h-9"
+                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[11px] gap-1 shadow-sm h-7 px-2.5"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                {showCalculator ? "Hide Marks Analyzer" : "Marks & Stream Analyzer"}
+                <Sparkles className="h-3 w-3" />
+                {showCalculator ? "Hide Analyzer" : "Marks Analyzer"}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setNewInstModalOpen(true)}
-                className="border-white/30 text-white hover:bg-white/10 text-xs gap-1.5 h-9"
+                className="border-white/35 bg-white/10 text-white hover:bg-white/20 text-[11px] gap-1 h-7 px-2.5"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add School / College
+                <Plus className="h-3 w-3" />
+                Add
               </Button>
             </div>
           </div>
 
-          {/* Quick Level Selector Tabs */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-blue-200/80 mr-1 font-medium">Stage:</span>
+          {/* Compact Stage Selector Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {[
-              { id: "all", label: "All Institutions" },
-              { id: "class_8_10", label: "Class 8th - 10th (Board Guidance)" },
-              { id: "class_11_12", label: "Class 11th - 12th (Streams)" },
-              { id: "ug", label: "Undergraduate (UG)" },
-              { id: "pg", label: "Postgraduate & Research" },
+              { id: "all", label: "All" },
+              { id: "class_8_10", label: "8th–10th" },
+              { id: "class_11_12", label: "11th–12th" },
+              { id: "ug", label: "UG" },
+              { id: "pg", label: "PG" },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setSelectedLevel(tab.id as any)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                   selectedLevel === tab.id
-                    ? "bg-white text-blue-900 shadow-md font-bold scale-105"
-                    : "bg-white/10 text-blue-100 hover:bg-white/20"
+                    ? "bg-white text-blue-900 shadow-sm font-bold"
+                    : "bg-white/15 text-blue-100 hover:bg-white/25"
                 }`}
               >
                 {tab.label}
@@ -657,35 +640,41 @@ export default function InstitutesDirectory() {
               </select>
             </div>
 
-            {/* Verified Placement Only Toggle */}
+            {/* Verified Placement Toggle (compact + brief 2s notification) */}
             <div className="flex flex-col justify-end">
               <button
                 type="button"
-                onClick={() => setPlacementOnly(!placementOnly)}
-                className={`w-full p-2 rounded-md border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                onClick={() => {
+                  const next = !placementOnly;
+                  setPlacementOnly(next);
+                  toast(next ? "Verified Placement On" : "Verified Placement Off", {
+                    duration: 2000,
+                  });
+                }}
+                className={`w-full h-8 px-2 rounded-md border text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors ${
                   placementOnly
                     ? "bg-emerald-600 text-white border-emerald-600"
                     : "bg-muted/30 hover:bg-muted text-muted-foreground"
                 }`}
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Verified Placements</span>
+                <ShieldCheck className="h-3 w-3 shrink-0" />
+                <span className="truncate">Verified Placement</span>
               </button>
             </div>
 
-            {/* Verified Audit Only Toggle */}
+            {/* Audited Labs Toggle */}
             <div className="flex flex-col justify-end">
               <button
                 type="button"
                 onClick={() => setAuditOnly(!auditOnly)}
-                className={`w-full p-2 rounded-md border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`w-full h-8 px-2 rounded-md border text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors ${
                   auditOnly
                     ? "bg-blue-600 text-white border-blue-600"
                     : "bg-muted/30 hover:bg-muted text-muted-foreground"
                 }`}
               >
-                <FileCheck className="h-3.5 w-3.5" />
-                <span>Audited Labs Only</span>
+                <FileCheck className="h-3 w-3 shrink-0" />
+                <span className="truncate">Audited Labs</span>
               </button>
             </div>
 
@@ -716,40 +705,102 @@ export default function InstitutesDirectory() {
             </div>
           </div>
 
-          {/* Multi-Select Cities Filter Pills */}
-          <div className="pt-2 border-t space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className="font-semibold flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-blue-600" /> Filter by Cities / Geography (Multi-Select):
-              </span>
-              {selectedCities.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedCities([])}
-                  className="text-blue-600 hover:underline font-medium text-[11px]"
-                >
-                  Clear Selected Cities ({selectedCities.length})
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {COMPREHENSIVE_CITIES.map((city) => {
-                const isSelected = selectedCities.includes(city);
-                return (
+          {/* Smart Compact Cities Filter: Top 3-4 most-searched + Pinned + Expand/Contract + All-India Search */}
+          <div className="pt-2 border-t space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                <span className="font-semibold text-[11px]">Cities</span>
+                {selectedCities.length > 0 && (
                   <button
-                    key={city}
                     type="button"
-                    onClick={() => toggleCity(city)}
-                    className={`px-2.5 py-1 rounded-full text-xs transition-all border ${
-                      isSelected
-                        ? "bg-blue-600 text-white border-blue-600 font-bold shadow-sm"
-                        : "bg-muted/40 hover:bg-muted text-muted-foreground border-border"
-                    }`}
+                    onClick={() => setSelectedCities([])}
+                    className="text-blue-600 hover:underline font-medium text-[11px] ml-1"
                   >
-                    {city} {isSelected && "✓"}
+                    Clear ({selectedCities.length})
                   </button>
-                );
-              })}
+                )}
+              </div>
+
+              {/* Search / Enter any Indian City or Town */}
+              <div className="relative flex-1 sm:max-w-xs">
+                <Search className="h-3 w-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                <Input
+                  value={citySearchInput}
+                  onChange={(e) => setCitySearchInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && citySearchInput.trim()) {
+                      e.preventDefault();
+                      handleSelectSearchedCity(
+                        matchingCitySuggestions[0] || citySearchInput.trim()
+                      );
+                    }
+                  }}
+                  placeholder={`Search city (${ALL_INDIA_CITIES.length}+ across India)...`}
+                  className="h-7 text-[11px] pl-7 pr-7"
+                />
+                {citySearchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setCitySearchInput("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    aria-label="Clear city filter"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+
+                {matchingCitySuggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1 z-40 rounded-lg border bg-popover text-popover-foreground shadow-lg p-1.5 max-h-44 overflow-y-auto flex flex-wrap gap-1">
+                    {matchingCitySuggestions.map((city) => (
+                      <button
+                        key={`sug_${city}`}
+                        type="button"
+                        onClick={() => handleSelectSearchedCity(city)}
+                        className="px-2 py-1 rounded-md text-[11px] bg-muted/60 hover:bg-blue-600 hover:text-white transition-colors"
+                      >
+                        + {city}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Compact Top 4 Most-Searched Cities + Pinned + Expand/Contract */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(() => {
+                const topSlice = rankedCities.slice(0, showAllCities ? 28 : 4);
+                const pinnedAndTop = Array.from(new Set([...selectedCities, ...topSlice]));
+                return pinnedAndTop.map((city) => {
+                  const isSelected = selectedCities.includes(city);
+                  return (
+                    <button
+                      key={city}
+                      type="button"
+                      onClick={() => toggleCity(city)}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] transition-all border ${
+                        isSelected
+                          ? "bg-blue-600 text-white border-blue-600 font-bold shadow-sm"
+                          : "bg-muted/40 hover:bg-muted text-muted-foreground border-border"
+                      }`}
+                    >
+                      {city} {isSelected && "✓"}
+                    </button>
+                  );
+                });
+              })()}
+
+              <button
+                type="button"
+                onClick={() => setShowAllCities((prev) => !prev)}
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-dashed border-blue-400/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 inline-flex items-center gap-1"
+              >
+                <span>{showAllCities ? "Show Top 4" : "More Cities"}</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform ${showAllCities ? "rotate-180" : ""}`}
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -938,15 +989,18 @@ export default function InstitutesDirectory() {
                         Explore Profile
                       </Button>
                       <Button
-                        variant={isCompared ? "destructive" : "outline"}
                         size="sm"
-                        className="text-xs"
+                        className={`text-[11px] h-7 px-3 rounded-full font-semibold ${
+                          isCompared
+                            ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                            : "bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white border-0"
+                        }`}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleCompare(inst);
                         }}
                       >
-                        {isCompared ? "Remove" : "+ Compare"}
+                        {isCompared ? "Added ✓" : "Compare"}
                       </Button>
                     </div>
 
@@ -1020,25 +1074,25 @@ export default function InstitutesDirectory() {
         )}
       </section>
 
-      {/* Floating Side-by-Side Compare Bar */}
+      {/* Floating Compare Bar */}
       {comparedInstitutes.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-950 text-white border border-slate-700 px-5 py-3 rounded-full shadow-2xl flex items-center gap-4 text-xs backdrop-blur-lg">
-          <Scale className="h-4 w-4 text-amber-400" />
-          <span>
-            <strong className="text-amber-400">{comparedInstitutes.length}</strong> institute(s) selected for comparison
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-slate-950 text-white border border-slate-700 px-3.5 py-2 rounded-full shadow-2xl flex items-center gap-2.5 text-xs backdrop-blur-lg max-w-[calc(100vw-1rem)]">
+          <Scale className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+          <span className="truncate">
+            <strong className="text-amber-400">{comparedInstitutes.length}</strong> selected
           </span>
           <Button
             size="sm"
             onClick={() => navigate(`/compare?ids=${comparedInstitutes.join(",")}`)}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold h-7 px-3"
+            className="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-bold h-7 px-3 rounded-full"
           >
-            Compare Side-by-Side →
+            Compare →
           </Button>
           <Button
             size="sm"
             variant="ghost"
             onClick={() => setComparedInstitutes([])}
-            className="text-xs text-slate-400 hover:text-white h-7 px-2"
+            className="text-[11px] text-slate-400 hover:text-white h-7 px-2"
           >
             Clear
           </Button>

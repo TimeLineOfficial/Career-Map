@@ -97,7 +97,7 @@ export default function Layout({ children }: LayoutProps) {
           description: "Search 85+ verified schools & colleges",
         },
         {
-          label: "Side-by-Side Compare",
+          label: "Compare",
           href: "/compare",
           description: "Compare pros, cons, fees & packages",
         },
@@ -425,8 +425,8 @@ export default function Layout({ children }: LayoutProps) {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1">{children}</main>
+      {/* Main Content (min height prevents footer flash at top during route chunk suspend) */}
+      <main className="flex-1 min-h-[calc(100vh-4rem)]">{children}</main>
 
       {/* Student Account Modal (lazy loaded only when opened) */}
       {isAccountOpen && (
@@ -462,7 +462,7 @@ export default function Layout({ children }: LayoutProps) {
                 </li>
                 <li>
                   <Link to="/compare" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Side-by-Side Comparison
+                    Compare
                   </Link>
                 </li>
                 <li>

@@ -87,6 +87,9 @@ export interface InstituteReview {
   studentEmail: string;
   studentRole?: string;
   ratingOutOf10: number; // Out of 10.0
+  starRating?: number; // 1-5 stars
+  ratingCategories?: string[];
+  categoryRatings?: Record<string, number>;
   comment: string;
   date: string;
   parentReviewId?: string;
@@ -2124,6 +2127,9 @@ export function addInstituteReview(
     studentEmail: string;
     studentRole?: string;
     ratingOutOf10: number;
+    starRating?: number;
+    ratingCategories?: string[];
+    categoryRatings?: Record<string, number>;
     comment: string;
     parentReviewId?: string;
   }
@@ -2132,12 +2138,19 @@ export function addInstituteReview(
   const inst = institutes.find((i) => i.id === instituteId);
   if (!inst) throw new Error("Institute not found");
 
+  const safeCategories = Array.isArray(review.ratingCategories)
+    ? review.ratingCategories.map((c) => sanitizeInput(c)).filter(Boolean)
+    : undefined;
+
   const newReview: InstituteReview = {
     id: "rev_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6),
     studentName: sanitizeInput(review.studentName),
     studentEmail: sanitizeInput(review.studentEmail),
-    studentRole: sanitizeInput(review.studentRole || "Student"),
+    studentRole: sanitizeInput(review.studentRole || (safeCategories?.join(", ") || "Student")),
     ratingOutOf10: Math.min(10, Math.max(1, review.ratingOutOf10)),
+    starRating: review.starRating,
+    ratingCategories: safeCategories,
+    categoryRatings: review.categoryRatings,
     comment: sanitizeInput(review.comment),
     date: new Date().toISOString().split("T")[0],
     parentReviewId: review.parentReviewId,

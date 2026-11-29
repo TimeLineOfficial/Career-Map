@@ -57,13 +57,30 @@ export default function StudentReviewsSection({
 
   const storedStudent = getStoredStudent();
 
+  const RATING_CATEGORY_OPTIONS = [
+    { id: "infrastructure", label: "Infrastructure & Campus" },
+    { id: "faculty", label: "Faculty & Teaching" },
+    { id: "studentCaliber", label: "Student Crowd & Peers" },
+    { id: "techLevel", label: "Labs & Technology" },
+    { id: "sportsAndExtracurricular", label: "Sports & Extracurricular" },
+    { id: "overall", label: "Overall & Placements" },
+  ];
+
   // New Review Form State
   const [studentName, setStudentName] = useState(storedStudent?.name || "");
   const [studentEmail, setStudentEmail] = useState(storedStudent?.email || "");
-  const [studentRole, setStudentRole] = useState(storedStudent?.educationLevel || "Student");
-  const [ratingOutOf10, setRatingOutOf10] = useState(9.0);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [starRating, setStarRating] = useState<number>(5);
+  const [hoverStar, setHoverStar] = useState<number | null>(null);
+  const [categoryStarOverrides, setCategoryStarOverrides] = useState<Record<string, number>>({});
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const toggleRatingCategory = (catId: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
+    );
+  };
 
   // Pagination State: initial 15 comments
   const [visibleCount, setVisibleCount] = useState(15);
@@ -100,17 +117,37 @@ export default function StudentReviewsSection({
       return;
     }
 
+    const catsToApply =
+      selectedCategories.length > 0 ? selectedCategories : ["overall"];
+    const catLabels = catsToApply.map(
+      (id) => RATING_CATEGORY_OPTIONS.find((o) => o.id === id)?.label || id
+    );
+    const perCatMap: Record<string, number> = {};
+    let scoreSum = 0;
+    catsToApply.forEach((id) => {
+      const stars = categoryStarOverrides[id] ?? starRating;
+      const out10 = Math.round(stars * 2 * 10) / 10;
+      perCatMap[id] = out10;
+      scoreSum += out10;
+    });
+    const avgScore10 = Math.round((scoreSum / catsToApply.length) * 10) / 10;
+
     setIsSubmitting(true);
     try {
       addInstituteReview(instituteId, {
         studentName,
         studentEmail: studentEmail || storedStudent?.email || "verified@student.in",
-        studentRole,
-        ratingOutOf10,
+        studentRole: catLabels.join(", "),
+        ratingOutOf10: avgScore10,
+        starRating,
+        ratingCategories: catLabels,
+        categoryRatings: perCatMap,
         comment,
       });
 
       setComment("");
+      setSelectedCategories([]);
+      setCategoryStarOverrides({});
       if (onReviewAdded) onReviewAdded();
     } catch (err: any) {
       alert(err.message || "Failed to post review");
@@ -195,13 +232,26 @@ export default function StudentReviewsSection({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
               <span className="text-[10px] text-muted-foreground">{review.date}</span>
-              <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-400/30 text-[10px] font-bold">
-                ⭐ {review.ratingOutOf10} / 10
+              <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-400/30 text-[10px] font-bold gap-1">
+                <span>
+                  {"★".repeat(review.starRating || Math.max(1, Math.min(5, Math.round(review.ratingOutOf10 / 2))))}
+                </span>
+                <span>{review.ratingOutOf10} / 10</span>
               </Badge>
             </div>
           </div>
+
+          {review.ratingCategories && review.ratingCategories.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {review.ratingCategories.map((cat) => (
+                <Badge key={cat} variant="secondary" className="text-[10px] py-0 px-1.5">
+                  {cat}
+                </Badge>
+              ))}
+            </div>
+          )}
 
           {/* Comment Body */}
           <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
@@ -432,43 +482,114 @@ export default function StudentReviewsSection({
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label className="text-[11px] text-muted-foreground font-semibold">Your Full Name *</label>
-              <Input
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-                placeholder="Enter your full name"
-                className="mt-1 h-8 text-xs"
-                required
-              />
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] text-muted-foreground font-semibold">Your Full Name *</label>
+                <Input
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="mt-1 h-8 text-xs"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] text-muted-foreground font-semibold flex items-center justify-between">
+                  <span>Tap Stars to Rate *</span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400">
+                    {hoverStar ?? starRating} / 5 ★ ({((hoverStar ?? starRating) * 2).toFixed(1)}/10)
+                  </span>
+                </label>
+                <div className="mt-1 flex items-center gap-1.5 h-8 px-2.5 border rounded-md bg-background">
+                  {[1, 2, 3, 4, 5].map((starVal) => {
+                    const active = (hoverStar ?? starRating) >= starVal;
+                    return (
+                      <button
+                        key={starVal}
+                        type="button"
+                        onMouseEnter={() => setHoverStar(starVal)}
+                        onMouseLeave={() => setHoverStar(null)}
+                        onClick={() => setStarRating(starVal)}
+                        className="p-0.5 transition-transform hover:scale-110"
+                        aria-label={`Rate ${starVal} out of 5 stars`}
+                      >
+                        <Star
+                          className={`h-5 w-5 ${
+                            active
+                              ? "fill-amber-400 text-amber-500"
+                              : "text-muted-foreground/40"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
-            <div>
-              <label className="text-[11px] text-muted-foreground font-semibold">Role / Grade</label>
-              <Input
-                value={studentRole}
-                onChange={(e) => setStudentRole(e.target.value)}
-                placeholder="e.g. 3rd Year CSE / Alumnus / Class 12th"
-                className="mt-1 h-8 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] text-muted-foreground font-semibold flex justify-between">
-                <span>Rating (1 - 10.0)</span>
-                <span className="font-bold text-amber-600">⭐ {ratingOutOf10} / 10</span>
+            {/* Multi-select Rating Categories (replaces Role / Grade prompt) */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] text-muted-foreground font-semibold block">
+                Select What You Are Rating (Choose one or multiple categories):
               </label>
-              <Input
-                type="number"
-                min="1"
-                max="10"
-                step="0.1"
-                value={ratingOutOf10}
-                onChange={(e) => setRatingOutOf10(Number(e.target.value))}
-                className="mt-1 h-8 text-xs"
-                required
-              />
+              <div className="flex flex-wrap gap-1.5">
+                {RATING_CATEGORY_OPTIONS.map((cat) => {
+                  const selected = selectedCategories.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleRatingCategory(cat.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                        selected
+                          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                          : "bg-muted/40 hover:bg-muted text-muted-foreground border-border"
+                      }`}
+                    >
+                      {selected ? "✓ " : ""}{cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Per-category fine star adjustment when multiple categories selected */}
+              {selectedCategories.length > 1 && (
+                <div className="p-2.5 rounded-lg bg-muted/30 border space-y-1.5 mt-1">
+                  <div className="text-[10px] font-semibold text-muted-foreground">
+                    Rate each selected category simultaneously (defaults to {starRating} ★):
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {selectedCategories.map((catId) => {
+                      const catLabel = RATING_CATEGORY_OPTIONS.find((o) => o.id === catId)?.label || catId;
+                      const catStars = categoryStarOverrides[catId] ?? starRating;
+                      return (
+                        <div key={`ov_${catId}`} className="flex items-center justify-between gap-2 bg-background px-2 py-1 rounded border">
+                          <span className="text-[11px] font-medium truncate">{catLabel}</span>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() => setCategoryStarOverrides((prev) => ({ ...prev, [catId]: s }))}
+                                aria-label={`${catLabel} ${s} stars`}
+                                className="p-0.5"
+                              >
+                                <Star
+                                  className={`h-3.5 w-3.5 ${
+                                    catStars >= s ? "fill-amber-400 text-amber-500" : "text-muted-foreground/30"
+                                  }`}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
