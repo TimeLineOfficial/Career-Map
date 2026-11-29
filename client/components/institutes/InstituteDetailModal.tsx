@@ -80,9 +80,9 @@ export default function InstituteDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-0 gap-0 border-0 shadow-2xl">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0 border-0 shadow-2xl">
         {/* Top Header Banner with Map Theme Accents */}
-        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-6 rounded-t-lg overflow-hidden">
+        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-4 sm:p-6 rounded-t-lg overflow-hidden">
           {/* Subtle Map Grid Background */}
           <div
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -93,7 +93,7 @@ export default function InstituteDetailModal({
           />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   className={`text-xs px-2.5 py-0.5 font-semibold uppercase tracking-wider ${
@@ -127,7 +127,7 @@ export default function InstituteDetailModal({
                 {institute.name}
               </DialogTitle>
 
-              <DialogDescription className="text-blue-100 flex items-center gap-1.5 text-sm">
+              <DialogDescription className="text-blue-100 flex flex-wrap items-center gap-1.5 text-sm">
                 <MapPin className="h-4 w-4 text-amber-300 flex-shrink-0" />
                 <span>{institute.location.address}</span>
                 <a
@@ -142,7 +142,7 @@ export default function InstituteDetailModal({
             </div>
 
             {/* Verification Badges Summary */}
-            <div className="flex flex-col gap-2 min-w-[220px]">
+            <div className="flex flex-col gap-2 min-w-0 sm:min-w-[220px]">
               {/* Placement Badge (Only for Colleges) */}
               {!isSchool ? (
                 <div
@@ -201,9 +201,9 @@ export default function InstituteDetailModal({
         </div>
 
         {/* Content Tabs */}
-        <div className="p-6">
+        <div className="p-3 sm:p-6 min-w-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid grid-cols-2 md:grid-cols-6 w-full bg-muted/60 p-1 text-xs">
+            <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 w-full h-auto gap-1 bg-muted/60 p-1 text-[11px] sm:text-xs">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="placement">
                 {isSchool ? "Academic Track" : "Placement Records"}
@@ -247,7 +247,7 @@ export default function InstituteDetailModal({
                       ₹{institute.placement.averagePackageLPA} LPA
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">
-                      Highest: ₹{institute.placement.highestPackageLPA} LPA
+                      Top: ₹{institute.placement.highestPackageLPA}L • Lowest: ₹{institute.placement.lowestPackageLPA ?? "N/A"}L
                     </div>
                   </div>
                 ) : (
@@ -435,7 +435,7 @@ export default function InstituteDetailModal({
               ) : (
                 // COLLEGE VIEW: CORPORATE PLACEMENTS
                 <div className="space-y-6">
-                  {/* Notice Banner */}
+                  {/* Notice Banner with Verified vs Unverified Claim Tag */}
                   <div
                     className={`p-4 rounded-xl border flex items-start gap-3 ${
                       isPlacementVerified
@@ -448,101 +448,174 @@ export default function InstituteDetailModal({
                     ) : (
                       <AlertTriangle className="h-6 w-6 text-amber-600 flex-shrink-0 mt-0.5" />
                     )}
-                    <div className="space-y-1">
-                      <div className="font-bold text-sm">
-                        {isPlacementVerified
-                          ? "100% Verified Corporate Placement Record"
-                          : "Unverified Placement Claim (Self-Reported)"}
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-sm">
+                          {isPlacementVerified
+                            ? "Verified by CareerMap"
+                            : "Unverified Claim (Self-Reported by College)"}
+                        </span>
+                        <Badge className={isPlacementVerified ? "bg-emerald-600 text-white text-[10px]" : "bg-amber-600 text-white text-[10px]"}>
+                          Claimed Placement Rate: {institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%
+                        </Badge>
                       </div>
                       <p className="text-xs opacity-90">{institute.placement.badgeNotice}</p>
                       {!isPlacementVerified && (
                         <Button
                           size="sm"
                           variant="outline"
-                          className="mt-2 text-xs border-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                          className="mt-2 text-xs border-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-normal h-auto text-left py-1.5 px-3 max-w-full"
                           onClick={() => onOpenPlacementVerification(institute)}
                         >
-                          Are you from this institute? Request Placement Verification
+                          Request Placement Verification
                         </Button>
                       )}
                     </div>
                   </div>
 
-                  {/* Placement Stats Summary */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 border rounded-xl">
-                      <span className="text-xs text-muted-foreground">Last Session Placement</span>
-                      <div className="text-2xl font-bold mt-1 text-blue-600">
-                        {institute.placement.lastYearPlacementRate}%
+                  {/* Placement Stats Summary: Top, Average, Median, Lowest + Claimed % */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                    <div className="p-3.5 border rounded-xl">
+                      <span className="text-[11px] text-muted-foreground block">College Claimed %</span>
+                      <div className="text-xl font-bold mt-1 text-blue-600">
+                        {institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%
+                      </div>
+                      <span className="text-[10px] text-muted-foreground">
+                        {isPlacementVerified ? "Verified" : "Unverified"}
+                      </span>
+                    </div>
+                    <div className="p-3.5 border rounded-xl">
+                      <span className="text-[11px] text-muted-foreground block">Top / Highest CTC</span>
+                      <div className="text-xl font-bold mt-1 text-purple-600">
+                        ₹{institute.placement.highestPackageLPA} LPA
                       </div>
                     </div>
-                    <div className="p-4 border rounded-xl">
-                      <span className="text-xs text-muted-foreground">All-Time Placement Record</span>
-                      <div className="text-2xl font-bold mt-1 text-indigo-600">
-                        {institute.placement.allTimePlacementRate}%
-                      </div>
-                    </div>
-                    <div className="p-4 border rounded-xl">
-                      <span className="text-xs text-muted-foreground">Average CTC Package</span>
-                      <div className="text-2xl font-bold mt-1 text-emerald-600">
+                    <div className="p-3.5 border rounded-xl">
+                      <span className="text-[11px] text-muted-foreground block">Average CTC</span>
+                      <div className="text-xl font-bold mt-1 text-emerald-600">
                         ₹{institute.placement.averagePackageLPA} LPA
                       </div>
                     </div>
-                    <div className="p-4 border rounded-xl">
-                      <span className="text-xs text-muted-foreground">Highest Package Offered</span>
-                      <div className="text-2xl font-bold mt-1 text-purple-600">
-                        ₹{institute.placement.highestPackageLPA} LPA
+                    <div className="p-3.5 border rounded-xl">
+                      <span className="text-[11px] text-muted-foreground block">Median CTC</span>
+                      <div className="text-xl font-bold mt-1 text-indigo-600">
+                        ₹{institute.placement.medianPackageLPA} LPA
+                      </div>
+                    </div>
+                    <div className="p-3.5 border rounded-xl">
+                      <span className="text-[11px] text-muted-foreground block">Lowest CTC</span>
+                      <div className="text-xl font-bold mt-1 text-slate-600 dark:text-slate-300">
+                        {institute.placement.lowestPackageLPA ? `₹${institute.placement.lowestPackageLPA} LPA` : "N/A"}
                       </div>
                     </div>
                   </div>
 
                   {/* Student Placement Roster */}
-                  <div className="border rounded-xl p-5 space-y-4">
-                    <div className="flex items-center justify-between">
+                  <div className="border rounded-xl p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-semibold text-sm flex items-center gap-2">
                         <Users className="h-4 w-4 text-blue-600" />
-                        Individual Student Placement Records
+                        Placed Candidates & Top Offers Roster
                       </h4>
                       <Badge variant="outline" className="text-xs">
-                        {institute.placement.students.length} Records Verified
+                        {institute.placement.students.length} Candidate Record(s)
                       </Badge>
                     </div>
 
+                    {institute.placement.publicStudentsNotice && (
+                      <div className="p-3 rounded-lg bg-muted/40 border text-xs text-muted-foreground">
+                        {institute.placement.publicStudentsNotice}
+                      </div>
+                    )}
+
                     {institute.placement.students.length === 0 ? (
                       <p className="text-xs text-muted-foreground py-4 text-center">
-                        No individual student records uploaded yet.
+                        No individual student names published publicly on the official portal. Admins can add verified candidate records anytime.
                       </p>
                     ) : (
-                      <div className="divide-y border rounded-lg overflow-hidden text-xs">
-                        <div className="grid grid-cols-5 p-3 bg-muted/60 font-semibold text-muted-foreground">
-                          <div>Student Name</div>
-                          <div>Organization / Company</div>
-                          <div>Role</div>
-                          <div>Package (LPA)</div>
-                          <div>Verification Status</div>
+                      <>
+                        {/* Mobile stacked candidate cards */}
+                        <div className="space-y-2.5 md:hidden">
+                          {institute.placement.students.map((st) => (
+                            <div
+                              key={st.id}
+                              className="border rounded-lg p-3 bg-card text-xs space-y-1.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-foreground break-words">
+                                    {st.studentName}
+                                  </div>
+                                  <div className="text-blue-700 dark:text-blue-300 font-medium break-words">
+                                    {st.company}
+                                  </div>
+                                </div>
+                                {st.verified ? (
+                                  <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] gap-1 shrink-0">
+                                    <CheckCircle2 className="h-3 w-3" /> Verified
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="text-amber-700 dark:text-amber-300 text-[10px] gap-1 shrink-0">
+                                    <AlertTriangle className="h-3 w-3" /> Claim Only
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 pt-1 border-t text-[11px]">
+                                <div>
+                                  <span className="text-muted-foreground block">Post / Role</span>
+                                  <span className="font-medium break-words">{st.role}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground block">Package</span>
+                                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                    {st.packageLPA ? `₹${st.packageLPA} LPA` : "Undisclosed"}
+                                  </span>
+                                </div>
+                                <div className="col-span-2">
+                                  <span className="text-muted-foreground">Placed Date / Year: </span>
+                                  <span className="font-medium">{st.placedDate || st.year}</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                        {institute.placement.students.map((st) => (
-                          <div key={st.id} className="grid grid-cols-5 p-3 items-center hover:bg-muted/30 transition-colors">
-                            <div className="font-semibold">{st.studentName}</div>
-                            <div className="text-blue-700 dark:text-blue-300 font-medium">{st.company}</div>
-                            <div>{st.role}</div>
-                            <div className="font-bold">
-                              ₹{st.packageLPA} LPA
+
+                        {/* Desktop / tablet table */}
+                        <div className="hidden md:block overflow-x-auto border rounded-lg">
+                          <div className="min-w-[680px] divide-y text-xs">
+                            <div className="grid grid-cols-6 p-3 bg-muted/60 font-semibold text-muted-foreground gap-2">
+                              <div>Candidate Name</div>
+                              <div>Company Placed</div>
+                              <div>Post / Role</div>
+                              <div>Package (LPA)</div>
+                              <div>Placed Date / Year</div>
+                              <div>Status</div>
                             </div>
-                            <div>
-                              {st.verified ? (
-                                <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] gap-1">
-                                  <CheckCircle2 className="h-3 w-3" /> Verified
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-amber-700 dark:text-amber-300 text-[10px] gap-1">
-                                  <AlertTriangle className="h-3 w-3" /> Unverified
-                                </Badge>
-                              )}
-                            </div>
+                            {institute.placement.students.map((st) => (
+                              <div key={st.id} className="grid grid-cols-6 p-3 items-center gap-2 hover:bg-muted/30 transition-colors">
+                                <div className="font-semibold text-foreground">{st.studentName}</div>
+                                <div className="text-blue-700 dark:text-blue-300 font-medium">{st.company}</div>
+                                <div>{st.role}</div>
+                                <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                                  {st.packageLPA ? `₹${st.packageLPA} LPA` : "Undisclosed"}
+                                </div>
+                                <div className="text-muted-foreground">{st.placedDate || st.year}</div>
+                                <div>
+                                  {st.verified ? (
+                                    <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] gap-1">
+                                      <CheckCircle2 className="h-3 w-3" /> Verified
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-amber-700 dark:text-amber-300 text-[10px] gap-1">
+                                      <AlertTriangle className="h-3 w-3" /> Claim Only
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
@@ -800,7 +873,7 @@ export default function InstituteDetailModal({
 
           {/* Action Footer */}
           <div className="mt-8 pt-4 border-t flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant={isCompared ? "destructive" : "outline"}
                 size="sm"
@@ -829,7 +902,7 @@ export default function InstituteDetailModal({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <a
                 href={institute.website}
                 target="_blank"

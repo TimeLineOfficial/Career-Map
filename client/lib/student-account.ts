@@ -25,6 +25,9 @@ export interface StudentProfile {
   savedInstituteIds: string[];
   targetProfessions?: string[];
   careerGoalStatus?: SavedCareerGoalStatus;
+  interestQuizAnswers?: Record<string, string>;
+  interestQuizCustom?: string;
+  completedOnboardingQuiz?: boolean;
 }
 
 export const EMPTY_STUDENT_PROFILE: StudentProfile = {
@@ -41,6 +44,9 @@ export const EMPTY_STUDENT_PROFILE: StudentProfile = {
   alertOnNewInstitutesInArea: true,
   savedInstituteIds: [],
   targetProfessions: [],
+  interestQuizAnswers: {},
+  interestQuizCustom: "",
+  completedOnboardingQuiz: false,
 };
 
 const ACTIVE_STUDENT_KEY = "careermap_student_account";

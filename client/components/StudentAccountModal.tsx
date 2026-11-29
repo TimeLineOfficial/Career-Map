@@ -131,6 +131,75 @@ const STREAM_OPTIONS = [
   "Law / Civil Services",
 ];
 
+const CAREER_QUIZ_QUESTIONS = [
+  {
+    id: "q_work_type",
+    question: "1. What kind of work excites you most?",
+    options: [
+      { id: "tech", label: "Coding, AI, engineering & building systems", stream: "Engineering / Technology" },
+      { id: "medical", label: "Helping patients, biology & healthcare", stream: "Medical / Healthcare" },
+      { id: "commerce", label: "Business, finance, CA & entrepreneurship", stream: "Commerce / Management" },
+      { id: "govt", label: "IAS, IPS, Judiciary, Law & Civil Services", stream: "Law / Civil Services" },
+      { id: "creative", label: "Design, UI/UX, media & creative storytelling", stream: "Arts / Humanities" },
+      { id: "other", label: "Other (Write my own interest)", stream: "" },
+    ],
+  },
+  {
+    id: "q_subject_ease",
+    question: "2. Which activity or subject feels most natural to you?",
+    options: [
+      { id: "maths", label: "Maths, logic puzzles & tech problem solving", stream: "Engineering / Technology" },
+      { id: "science", label: "Biology, chemistry labs & health sciences", stream: "Medical / Healthcare" },
+      { id: "accounts", label: "Numbers, markets, economics & management", stream: "Commerce / Management" },
+      { id: "gk", label: "Civics, debate, current affairs & leadership", stream: "Law / Civil Services" },
+      { id: "arts", label: "Drawing, writing, languages or teaching", stream: "Arts / Humanities" },
+      { id: "other", label: "Other (Write my own strength)", stream: "" },
+    ],
+  },
+  {
+    id: "q_workplace",
+    question: "3. Where do you picture yourself working?",
+    options: [
+      { id: "it_corp", label: "Modern tech company / R&D innovation team", stream: "Engineering / Technology" },
+      { id: "hospital", label: "Hospital, clinic, biotech lab or pharma R&D", stream: "Medical / Healthcare" },
+      { id: "startup", label: "Corporate boardroom, bank or my own startup", stream: "Commerce / Management" },
+      { id: "public", label: "Government office, Courtroom or Defense unit", stream: "Law / Civil Services" },
+      { id: "studio", label: "Design studio, university or media house", stream: "Arts / Humanities" },
+      { id: "other", label: "Other (Describe your ideal workplace)", stream: "" },
+    ],
+  },
+  {
+    id: "q_priority",
+    question: "4. What matters most for your career future?",
+    options: [
+      { id: "package", label: "High starting salary & global tech mobility", stream: "Engineering / Technology" },
+      { id: "impact", label: "Saving lives & respected clinical practice", stream: "Medical / Healthcare" },
+      { id: "wealth", label: "Financial independence, trading or venture growth", stream: "Commerce / Management" },
+      { id: "authority", label: "Public authority, security & nation building", stream: "Law / Civil Services" },
+      { id: "freedom", label: "Creative freedom & flexible career expression", stream: "Arts / Humanities" },
+      { id: "other", label: "Other (Specify your priority)", stream: "" },
+    ],
+  },
+];
+
+function inferQuizSummary(answers: Record<string, string>): { recommendedStream: string; summaryText: string } | null {
+  const counts: Record<string, number> = {};
+  CAREER_QUIZ_QUESTIONS.forEach((q) => {
+    const picked = answers[q.id];
+    const opt = q.options.find((o) => o.id === picked);
+    if (opt && opt.stream) {
+      counts[opt.stream] = (counts[opt.stream] || 0) + 1;
+    }
+  });
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (sorted.length === 0) return null;
+  const topStream = sorted[0][0];
+  return {
+    recommendedStream: topStream,
+    summaryText: `Best aligned stream from your quiz choices: ${topStream}`,
+  };
+}
+
 const REMEMBER_ID_KEY = "careermap_remember_student_id";
 
 export default function StudentAccountModal({
@@ -158,7 +227,8 @@ export default function StudentAccountModal({
 
   const [pendingDraftBanner, setPendingDraftBanner] = useState<Partial<StudentProfile> | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"profile" | "alerts" | "saved">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "quiz" | "alerts" | "saved">("profile");
+  const [justRegistered, setJustRegistered] = useState(false);
   const [isSavedSuccess, setIsSavedSuccess] = useState(false);
   const [citySearchQuery, setCitySearchQuery] = useState("");
 
@@ -241,6 +311,8 @@ export default function StudentAccountModal({
           setIsSignedIn(true);
           setPendingDraftBanner(null);
           setAuthPassword("");
+          setJustRegistered(true);
+          setActiveTab("profile");
           setIsSavedSuccess(true);
           setTimeout(() => setIsSavedSuccess(false), 3500);
         } else {
@@ -302,38 +374,38 @@ export default function StudentAccountModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 border-0 shadow-2xl !z-[200]">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-0 border-0 shadow-2xl !z-[200]">
         <DialogTitle className="sr-only">Student Account Portal</DialogTitle>
         <DialogDescription className="sr-only">
           Sign in with your Student ID and Password to sync your career goals, saved institutes, and preferences across devices.
         </DialogDescription>
 
         {/* Sticky Header */}
-        <div className="sticky top-0 z-30 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-5 sm:p-6 rounded-t-lg shadow-md flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="h-11 w-11 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 shrink-0">
-              <User className="h-5 w-5 text-white" />
+        <div className="sticky top-0 z-30 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-3.5 sm:p-6 rounded-t-lg shadow-md flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 shrink-0">
+              <User className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg sm:text-2xl font-bold text-white truncate">
+              <h2 className="text-base sm:text-2xl font-bold text-white truncate">
                 {isSignedIn ? (profile.name || profile.studentId || "Student Account") : "Student Login & Sync"}
               </h2>
-              <p className="text-blue-100 text-[11px] sm:text-xs line-clamp-1">
+              <p className="text-blue-100 text-[10px] sm:text-xs line-clamp-1">
                 {isSignedIn
-                  ? `Synced ID: ${profile.studentId || profile.email} • Works across devices & cache clears`
-                  : "Use ID + Password or Google Password Manager for 1-click re-login anytime"}
+                  ? `Synced ID: ${profile.studentId || profile.email}`
+                  : "Sign in or create an ID to sync across devices"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {isSignedIn && (
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 onClick={handleSignOut}
-                className="text-xs text-white/90 hover:text-white hover:bg-white/15 h-8 px-2.5 gap-1"
+                className="text-xs text-white/90 hover:text-white hover:bg-white/15 h-8 px-2 gap-1"
                 title="Sign out"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -343,20 +415,21 @@ export default function StudentAccountModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors"
+              className="p-1.5 sm:p-2 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors"
               title="Close"
+              aria-label="Close modal"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6">
+        <div className="p-3.5 sm:p-6 min-w-0">
           {!isSignedIn ? (
-            <div className="space-y-4">
+            <div className="space-y-3.5 sm:space-y-4">
               {pendingDraftBanner && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2.5">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2.5">
                   <Sparkles className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
                     <div className="font-bold">Ready to save your filled career details!</div>
@@ -368,20 +441,21 @@ export default function StudentAccountModal({
               )}
 
               {/* Switch Login vs Create Account */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-muted/60">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-muted/60">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode("register");
                     setAuthError("");
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all ${
                     authMode === "register"
                       ? "bg-blue-600 text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <UserPlus className="h-3.5 w-3.5" /> New Student Account
+                  <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">New Account</span>
                 </button>
                 <button
                   type="button"
@@ -389,13 +463,14 @@ export default function StudentAccountModal({
                     setAuthMode("login");
                     setAuthError("");
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all ${
                     authMode === "login"
                       ? "bg-blue-600 text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <LogIn className="h-3.5 w-3.5" /> Existing Student Login
+                  <LogIn className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Existing Login</span>
                 </button>
               </div>
 
@@ -495,21 +570,41 @@ export default function StudentAccountModal({
               </form>
             </div>
           ) : (
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-6">
-              <TabsList className="grid grid-cols-3 w-full bg-muted/60 p-1">
-                <TabsTrigger value="profile" className="flex items-center gap-1.5 text-xs font-semibold">
-                  <User className="h-3.5 w-3.5" />
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-4 sm:space-y-6">
+              <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto gap-1 bg-muted/60 p-1">
+                <TabsTrigger value="profile" className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold py-1.5">
+                  <User className="h-3.5 w-3.5 shrink-0" />
                   <span>My Profile</span>
                 </TabsTrigger>
-                <TabsTrigger value="alerts" className="flex items-center gap-1.5 text-xs font-semibold">
-                  <Bell className="h-3.5 w-3.5" />
+                <TabsTrigger value="quiz" className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold py-1.5">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                  <span>Interest Quiz</span>
+                </TabsTrigger>
+                <TabsTrigger value="alerts" className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold py-1.5">
+                  <Bell className="h-3.5 w-3.5 shrink-0" />
                   <span>Alerts</span>
                 </TabsTrigger>
-                <TabsTrigger value="saved" className="flex items-center gap-1.5 text-xs font-semibold">
-                  <Bookmark className="h-3.5 w-3.5" />
+                <TabsTrigger value="saved" className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold py-1.5">
+                  <Bookmark className="h-3.5 w-3.5 shrink-0" />
                   <span>Saved ({(profile.savedInstituteIds || []).length})</span>
                 </TabsTrigger>
               </TabsList>
+
+              {justRegistered && (
+                <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-blue-900 dark:text-blue-200">
+                    Account created! Fill your academic details below and tap <strong>Next: Quick Interest Quiz</strong> to personalize your career matches.
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setActiveTab("quiz")}
+                    className="h-7 text-[11px] bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Open Interest Quiz →
+                  </Button>
+                </div>
+              )}
 
               {/* TAB 1: PROFILE */}
               <TabsContent value="profile" className="space-y-4">
@@ -655,15 +750,25 @@ export default function StudentAccountModal({
                     </div>
 
                     <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+                      <div className="relative flex-1 min-w-0">
+                        <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground pointer-events-none" />
                         <Input
                           value={citySearchQuery}
                           onChange={(e) => setCitySearchQuery(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddCustomCity())}
-                          placeholder="Search city across India or type any custom region..."
-                          className="text-xs h-8 pl-8"
+                          placeholder="Search city across India or type region..."
+                          className="text-xs h-8 pl-8 pr-7"
                         />
+                        {citySearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setCitySearchQuery("")}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full"
+                            aria-label="Clear city search"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                       {citySearchQuery.trim() && (
                         <Button
@@ -713,22 +818,147 @@ export default function StudentAccountModal({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-3 border-t">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t">
                     {isSavedSuccess ? (
                       <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
                         <CheckCircle2 className="h-4 w-4" /> Saved & synced!
                       </span>
                     ) : (
-                      <span />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setActiveTab("quiz")}
+                        className="text-xs h-8 gap-1"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                        Next: Interest Quiz →
+                      </Button>
                     )}
-                    <Button type="submit" size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs">
+                    <Button type="submit" size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8">
                       Save Profile
                     </Button>
                   </div>
                 </form>
               </TabsContent>
 
-              {/* TAB 2: ALERTS */}
+              {/* TAB 2: MULTIPLE-CHOICE INTEREST DISCOVERY QUIZ */}
+              <TabsContent value="quiz" className="space-y-4">
+                <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs space-y-1">
+                  <div className="font-bold text-foreground flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-amber-500" />
+                    Tap-Only Interest & Career Finder Quiz
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Just tap what feels right — no typing needed unless you choose "Other (Write your own)".
+                  </p>
+                </div>
+
+                <div className="space-y-3.5">
+                  {CAREER_QUIZ_QUESTIONS.map((q) => {
+                    const selectedOptId = (profile.interestQuizAnswers || {})[q.id] || "";
+                    return (
+                      <div key={q.id} className="p-3 rounded-xl border bg-muted/15 space-y-2">
+                        <div className="text-xs font-bold text-foreground">{q.question}</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {q.options.map((opt) => {
+                            const active = selectedOptId === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  const nextAnswers = {
+                                    ...(profile.interestQuizAnswers || {}),
+                                    [q.id]: opt.id,
+                                  };
+                                  const inferred = inferQuizSummary(nextAnswers);
+                                  setProfile({
+                                    ...profile,
+                                    interestQuizAnswers: nextAnswers,
+                                    stream: profile.stream || inferred?.recommendedStream || "",
+                                  });
+                                }}
+                                className={`text-left px-2.5 py-2 rounded-lg border text-[11px] font-medium transition-all ${
+                                  active
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                                    : "bg-background hover:bg-muted text-foreground border-border"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {Object.values(profile.interestQuizAnswers || {}).includes("other") && (
+                    <div className="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground block">
+                        Write your own career / interest preference (optional):
+                      </label>
+                      <Input
+                        value={profile.interestQuizCustom || ""}
+                        onChange={(e) => setProfile({ ...profile, interestQuizCustom: e.target.value })}
+                        placeholder="e.g. Wildlife photography, Merchant Navy, Sports Coaching..."
+                        className="text-xs h-9"
+                      />
+                    </div>
+                  )}
+
+                  {(() => {
+                    const summary = inferQuizSummary(profile.interestQuizAnswers || {});
+                    if (!summary) return null;
+                    return (
+                      <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs space-y-1">
+                        <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4" />
+                          {summary.summaryText}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Save your quiz answers to apply this stream & personalize recommendations across CareerMap.
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      onClose();
+                      navigate("/jobs/by-interest");
+                    }}
+                    className="text-xs h-8"
+                  >
+                    Explore Careers by Interest →
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={async () => {
+                      const updated = await saveStudentProfile({
+                        ...profile,
+                        completedOnboardingQuiz: true,
+                      });
+                      setProfile(updated);
+                      setJustRegistered(false);
+                      setIsSavedSuccess(true);
+                      setTimeout(() => setIsSavedSuccess(false), 3000);
+                    }}
+                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8"
+                  >
+                    Save Quiz & Personalize
+                  </Button>
+                </div>
+              </TabsContent>
+
+              {/* TAB 3: ALERTS */}
               <TabsContent value="alerts" className="space-y-4">
                 <div className="space-y-3">
                   <div className="p-4 rounded-xl border flex items-center justify-between gap-3">

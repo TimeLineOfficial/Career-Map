@@ -522,7 +522,7 @@ export function isSessionValid(): boolean {
   const expiresStr = sessionStorage.getItem("cm_session_expires");
   if (!token || !expiresStr) return false;
   const expiresAt = parseInt(expiresStr, 10);
-  if (Date.now() > expiresAt) {
+  if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
     destroySession();
     return false;
   }
@@ -533,8 +533,8 @@ export function getSessionRemainingSeconds(): number {
   const expiresStr = sessionStorage.getItem("cm_session_expires");
   if (!expiresStr) return 0;
   const expiresAt = parseInt(expiresStr, 10);
-  const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-  return remaining;
+  if (!Number.isFinite(expiresAt)) return 0;
+  return Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
 }
 
 export function getActiveSessionUser(): { username: string; role: string } | null {

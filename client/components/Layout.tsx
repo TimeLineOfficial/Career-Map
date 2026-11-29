@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useDataStore } from "@/lib/data-service";
 import { Button } from "@/components/ui/button";
-import StudentAccountModal from "./StudentAccountModal";
 import CareerMapLogo from "./CareerMapLogo";
+
+const StudentAccountModal = lazy(() => import("./StudentAccountModal"));
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +30,7 @@ import {
   Scale,
   Lock,
   BookOpen,
+  ChevronDown,
 } from "lucide-react";
 import EnhancedNavigation from "./EnhancedNavigation";
 
@@ -56,6 +58,7 @@ export default function Layout({ children }: LayoutProps) {
   } = useDataStore();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [expandedMobileGroup, setExpandedMobileGroup] = useState<string | null>(null);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const location = useLocation();
 
@@ -73,36 +76,94 @@ export default function Layout({ children }: LayoutProps) {
   const siteTitle = careerMapData?.site?.name || "CareerMap";
   const siteTagline = getText("site_tagline");
 
-  const navItems = [
+  const navItems: Array<{
+    id: string;
+    label: string;
+    href: string;
+    icon: typeof Building;
+    description: string;
+    subItems?: Array<{ label: string; href: string; description: string }>;
+  }> = [
     {
+      id: "institutes",
       label: getText("nav_institutes") || "Schools & Colleges",
       href: "/institutes",
       icon: Building,
       description: getText("nav_institutes_desc"),
+      subItems: [
+        {
+          label: "Institutes Directory",
+          href: "/institutes",
+          description: "Search 85+ verified schools & colleges",
+        },
+        {
+          label: "Side-by-Side Compare",
+          href: "/compare",
+          description: "Compare pros, cons, fees & packages",
+        },
+        {
+          label: "Class 8-10th Board Guidance",
+          href: "/schools",
+          description: "Explore CBSE, ICSE & State Board schools",
+        },
+        {
+          label: "Corporate Verified Placements",
+          href: "/colleges",
+          description: "Placements audited directly with recruiters",
+        },
+      ],
     },
     {
+      id: "compare",
       label: getText("nav_compare") || "Compare",
       href: "/compare",
       icon: Scale,
       description: getText("nav_compare_desc"),
     },
     {
+      id: "career-map",
       label: getText("nav_career_map") || "Career Map",
       href: "/career-map",
       icon: MapPin,
       description: getText("nav_career_map_desc"),
     },
     {
+      id: "blogs",
       label: getText("nav_blogs") || "Blogs",
       href: "/blogs",
       icon: BookOpen,
       description: getText("nav_blogs_desc") || "Student articles, reviews, and admissions guides",
+      subItems: [
+        {
+          label: "All Community Articles",
+          href: "/blogs",
+          description: "City guides, college comparisons & tips",
+        },
+        {
+          label: "Write an Article",
+          href: "/blogs?write=1",
+          description: "Share your real campus & admission tips",
+        },
+      ],
     },
     {
+      id: "career-guides",
       label: "Career Guides",
       href: "/jobs/by-goal",
       icon: Briefcase,
       description: "Pathways & options by goal & interest",
+      subItems: [
+        {
+          label: "By Career Goal",
+          href: "/jobs/by-goal",
+          description: "Step-by-step roadmap to your dream role",
+        },
+        {
+          label: "By Subject & Interest",
+          href: "/jobs/by-interest",
+          description: "Explore careers matching subjects & skills",
+        },
+      ],
     },
   ];
 
@@ -110,13 +171,59 @@ export default function Layout({ children }: LayoutProps) {
     <>
       {navItems.map((item) => {
         const isActive = location.pathname === item.href;
+        const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
+        const isExpanded = expandedMobileGroup === item.id;
+
+        if (mobile && hasSubItems) {
+          return (
+            <div key={item.id} className="rounded-lg overflow-hidden border border-border/50 bg-muted/20">
+              <button
+                type="button"
+                onClick={() => setExpandedMobileGroup(isExpanded ? null : item.id)}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-accent ${
+                  isActive ? "bg-career-primary text-white" : "text-foreground"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-sm font-semibold">{item.label}</span>
+                    <span className="text-[11px] opacity-70 truncate">{item.description}</span>
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              {isExpanded && (
+                <div className="px-2 pb-2 pt-1 space-y-1 bg-background/80 border-t border-border/40">
+                  {item.subItems!.map((sub) => (
+                    <Link
+                      key={sub.label}
+                      to={sub.href}
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setExpandedMobileGroup(null);
+                      }}
+                      className="block px-3 py-2 rounded-md hover:bg-accent transition-colors"
+                    >
+                      <div className="text-xs font-semibold text-foreground">{sub.label}</div>
+                      <div className="text-[11px] text-muted-foreground">{sub.description}</div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
           <Link
             key={item.href}
             to={item.href}
             className={`${
               mobile
-                ? "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors hover:bg-accent"
+                ? "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors hover:bg-accent border border-border/40"
                 : "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-accent/10"
             } ${
               isActive
@@ -127,11 +234,11 @@ export default function Layout({ children }: LayoutProps) {
             }`}
             onClick={() => mobile && setIsMenuOpen(false)}
           >
-            <item.icon className={mobile ? "h-5 w-5" : "h-4 w-4"} />
-            <div className={mobile ? "flex flex-col" : ""}>
-              <span>{item.label}</span>
+            <item.icon className={mobile ? "h-4 w-4 shrink-0" : "h-4 w-4"} />
+            <div className={mobile ? "flex flex-col min-w-0" : ""}>
+              <span className={mobile ? "text-sm font-semibold" : ""}>{item.label}</span>
               {mobile && (
-                <span className="text-xs opacity-70">{item.description}</span>
+                <span className="text-[11px] opacity-70 truncate">{item.description}</span>
               )}
             </div>
           </Link>
@@ -292,11 +399,15 @@ export default function Layout({ children }: LayoutProps) {
 
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0" aria-label="Open navigation menu">
-                  <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Open navigation menu">
+                  <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent>
+              <SheetContent
+                onPointerDownOutside={() => setIsMenuOpen(false)}
+                onInteractOutside={() => setIsMenuOpen(false)}
+                className="w-[82vw] max-w-xs overflow-y-auto"
+              >
                 <SheetHeader>
                   <SheetTitle className="text-left">
                     <div className="flex items-center gap-2">
@@ -305,67 +416,8 @@ export default function Layout({ children }: LayoutProps) {
                     </div>
                   </SheetTitle>
                 </SheetHeader>
-                <div className="mt-6 space-y-4">
-                  <div className="space-y-2">
-                    <NavLinks mobile />
-                  </div>
-
-                  <div className="border-t pt-4 space-y-2">
-                    {/* Mobile Language Selector */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-start gap-3"
-                        >
-                          <Globe className="h-5 w-5" />
-                          <span className="text-lg">
-                            {selectedLanguage.flag}
-                          </span>
-                          <span>{selectedLanguage.name}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-48">
-                        {languages.map((lang) => (
-                          <DropdownMenuItem
-                            key={lang.code}
-                            onClick={() => setLanguage(lang.code)}
-                            className="gap-2 cursor-pointer"
-                          >
-                            <span className="text-lg">{lang.flag}</span>
-                            <span>{lang.name}</span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-
-                    {/* Mobile Dark Mode Toggle */}
-                    <Button
-                      variant="ghost"
-                      onClick={toggleDarkMode}
-                      className="w-full justify-start gap-3"
-                    >
-                      {darkMode ? (
-                        <Sun className="h-5 w-5" />
-                      ) : (
-                        <Moon className="h-5 w-5" />
-                      )}
-                      {darkMode ? getText("nav_light") : getText("nav_dark")}
-                    </Button>
-
-                    {/* Mobile User Account */}
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsAccountOpen(true);
-                      }}
-                      className="w-full justify-start gap-3"
-                    >
-                      <User className="h-5 w-5" />
-                      {getText("nav_account")}
-                    </Button>
-                  </div>
+                <div className="mt-5 space-y-2.5">
+                  <NavLinks mobile />
                 </div>
               </SheetContent>
             </Sheet>
@@ -376,11 +428,15 @@ export default function Layout({ children }: LayoutProps) {
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Student Account Modal */}
-      <StudentAccountModal
-        isOpen={isAccountOpen}
-        onClose={() => setIsAccountOpen(false)}
-      />
+      {/* Student Account Modal (lazy loaded only when opened) */}
+      {isAccountOpen && (
+        <Suspense fallback={null}>
+          <StudentAccountModal
+            isOpen={isAccountOpen}
+            onClose={() => setIsAccountOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Footer */}
       <footer className="border-t bg-muted/10">
@@ -397,25 +453,25 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-3">Schools & Colleges</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <h3 className="font-semibold mb-2">Schools & Colleges</h3>
+              <ul className="space-y-1 text-sm text-muted-foreground">
                 <li>
-                  <Link to="/institutes" className="hover:text-foreground">
+                  <Link to="/institutes" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     Institutes Directory
                   </Link>
                 </li>
                 <li>
-                  <Link to="/compare" className="hover:text-foreground">
+                  <Link to="/compare" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     Side-by-Side Comparison
                   </Link>
                 </li>
                 <li>
-                  <Link to="/institutes" className="hover:text-foreground">
+                  <Link to="/schools" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     Board Guidance (UP/CBSE/ICSE)
                   </Link>
                 </li>
                 <li>
-                  <Link to="/institutes" className="hover:text-foreground">
+                  <Link to="/colleges" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     Corporate Verified Placements
                   </Link>
                 </li>
@@ -423,20 +479,20 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-3">Career Pathways</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <h3 className="font-semibold mb-2">Career Pathways</h3>
+              <ul className="space-y-1 text-sm text-muted-foreground">
                 <li>
-                  <Link to="/jobs/by-goal" className="hover:text-foreground">
+                  <Link to="/jobs/by-goal" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     By Career Goal
                   </Link>
                 </li>
                 <li>
-                  <Link to="/jobs/by-interest" className="hover:text-foreground">
+                  <Link to="/jobs/by-interest" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     By Subject & Interest
                   </Link>
                 </li>
                 <li>
-                  <Link to="/career-map" className="hover:text-foreground">
+                  <Link to="/career-map" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                     Interactive Career Map
                   </Link>
                 </li>
@@ -444,39 +500,39 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-3">Major Cities &amp; Guides</h3>
-              <ul className="space-y-1.5 text-xs text-muted-foreground">
-                <li><Link to="/blogs" className="hover:text-foreground">Student Career Blogs (19+)</Link></li>
-                <li><Link to="/colleges/varanasi" className="hover:text-foreground">Colleges &amp; Schools in Varanasi</Link></li>
-                <li><Link to="/colleges/new-delhi" className="hover:text-foreground">Colleges in New Delhi &amp; NCR</Link></li>
-                <li><Link to="/colleges/lucknow" className="hover:text-foreground">Colleges &amp; Schools in Lucknow</Link></li>
-                <li><Link to="/colleges/mumbai" className="hover:text-foreground">Colleges in Mumbai</Link></li>
-                <li><Link to="/colleges/bangalore" className="hover:text-foreground">Colleges in Bangalore</Link></li>
-                <li><Link to="/colleges/pune" className="hover:text-foreground">Colleges in Pune</Link></li>
-                <li><Link to="/colleges/prayagraj" className="hover:text-foreground">Colleges in Prayagraj</Link></li>
-                <li><Link to="/colleges/kanpur" className="hover:text-foreground">Colleges in Kanpur</Link></li>
-                <li><Link to="/colleges/hyderabad" className="hover:text-foreground">Colleges in Hyderabad</Link></li>
-                <li><Link to="/colleges/kolkata" className="hover:text-foreground">Colleges in Kolkata</Link></li>
+              <h3 className="font-semibold mb-2">Major Cities &amp; Guides</h3>
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                <li><Link to="/blogs" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Student Career Blogs (19+)</Link></li>
+                <li><Link to="/colleges/varanasi" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges &amp; Schools in Varanasi</Link></li>
+                <li><Link to="/colleges/new-delhi" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in New Delhi &amp; NCR</Link></li>
+                <li><Link to="/colleges/lucknow" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges &amp; Schools in Lucknow</Link></li>
+                <li><Link to="/colleges/mumbai" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Mumbai</Link></li>
+                <li><Link to="/colleges/bangalore" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Bangalore</Link></li>
+                <li><Link to="/colleges/pune" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Pune</Link></li>
+                <li><Link to="/colleges/prayagraj" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Prayagraj</Link></li>
+                <li><Link to="/colleges/kanpur" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Kanpur</Link></li>
+                <li><Link to="/colleges/hyderabad" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Hyderabad</Link></li>
+                <li><Link to="/colleges/kolkata" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Kolkata</Link></li>
               </ul>
             </div>
           </div>
 
-          <div className="border-t mt-8 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted-foreground">
+          <div className="border-t mt-6 pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-muted-foreground">
             <p>
               © 2024-2026 CareerMap. All rights reserved.
             </p>
-            <div className="flex items-center gap-4">
-              <a href="#" className="hover:text-foreground">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a href="#" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                 Privacy Policy
               </a>
-              <a href="#" className="hover:text-foreground">
+              <a href="#" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                 Terms of Service
               </a>
-              <a href="mailto:career.mapofficials@gmail.com" className="hover:text-foreground">
+              <a href="mailto:career.mapofficials@gmail.com" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
                 Contact: career.mapofficials@gmail.com
               </a>
               {/* Discreet Admin Login Link in Footer */}
-              <Link to="/admin" className="hover:text-blue-500 inline-flex items-center gap-1 opacity-70 hover:opacity-100 transition-opacity">
+              <Link to="/admin" className="inline-flex items-center gap-1 py-1 min-h-[28px] text-muted-foreground hover:text-blue-400 transition-colors">
                 <Lock className="h-3 w-3" />
                 <span>Admin</span>
               </Link>

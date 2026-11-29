@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,15 +10,16 @@ import { installPageUnloadSessionClearer, enableDevtoolsDeterrent } from "@/lib/
 import Layout from "@/components/Layout";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import JobsLanding from "./pages/JobsLanding";
-import CareerByGoal from "./pages/CareerByGoal";
-import CareerByInterest from "./pages/CareerByInterest";
-import InteractiveCareerMap from "./pages/InteractiveCareerMap";
-import AdminDashboard from "./pages/AdminDashboard";
-import InstitutesDirectory from "./pages/InstitutesDirectory";
-import InstituteCompare from "./pages/InstituteCompare";
-import CommunityBlogs from "./pages/CommunityBlogs";
+
+const NotFound = lazy(() => import("./pages/NotFound"));
+const JobsLanding = lazy(() => import("./pages/JobsLanding"));
+const CareerByGoal = lazy(() => import("./pages/CareerByGoal"));
+const CareerByInterest = lazy(() => import("./pages/CareerByInterest"));
+const InteractiveCareerMap = lazy(() => import("./pages/InteractiveCareerMap"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const InstitutesDirectory = lazy(() => import("./pages/InstitutesDirectory"));
+const InstituteCompare = lazy(() => import("./pages/InstituteCompare"));
+const CommunityBlogs = lazy(() => import("./pages/CommunityBlogs"));
 
 const queryClient = new QueryClient();
 
@@ -59,42 +60,44 @@ export default function App() {
         <Router basename={basename}>
           <LegacyHashRedirect />
           <Layout>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/institutes" element={<InstitutesDirectory />} />
-              <Route path="/institutes/:citySlug" element={<InstitutesDirectory />} />
-              <Route path="/schools" element={<InstitutesDirectory />} />
-              <Route path="/schools/:citySlug" element={<InstitutesDirectory />} />
-              <Route path="/colleges" element={<InstitutesDirectory />} />
-              <Route path="/colleges/:citySlug" element={<InstitutesDirectory />} />
-              <Route path="/institute/:id" element={<InstitutesDirectory />} />
-              <Route path="/compare" element={<InstituteCompare />} />
-              <Route path="/jobs" element={<JobsLanding />} />
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/institutes" element={<InstitutesDirectory />} />
+                <Route path="/institutes/:citySlug" element={<InstitutesDirectory />} />
+                <Route path="/schools" element={<InstitutesDirectory />} />
+                <Route path="/schools/:citySlug" element={<InstitutesDirectory />} />
+                <Route path="/colleges" element={<InstitutesDirectory />} />
+                <Route path="/colleges/:citySlug" element={<InstitutesDirectory />} />
+                <Route path="/institute/:id" element={<InstitutesDirectory />} />
+                <Route path="/compare" element={<InstituteCompare />} />
+                <Route path="/jobs" element={<JobsLanding />} />
 
-              {/* Career paths sub-routes */}
-              <Route path="/jobs/by-goal" element={<CareerByGoal />} />
-              <Route path="/jobs/by-interest" element={<CareerByInterest />} />
-              <Route path="/latest-jobs" element={<Navigate to="/jobs" replace />} />
-              <Route path="/career-map" element={<InteractiveCareerMap />} />
+                {/* Career paths sub-routes */}
+                <Route path="/jobs/by-goal" element={<CareerByGoal />} />
+                <Route path="/jobs/by-interest" element={<CareerByInterest />} />
+                <Route path="/latest-jobs" element={<Navigate to="/jobs" replace />} />
+                <Route path="/career-map" element={<InteractiveCareerMap />} />
 
-              {/* Community & Student Articles */}
-              <Route path="/blogs" element={<CommunityBlogs />} />
-              <Route path="/blogs/:slug" element={<CommunityBlogs />} />
-              <Route path="/community" element={<Navigate to="/blogs" replace />} />
+                {/* Community & Student Articles */}
+                <Route path="/blogs" element={<CommunityBlogs />} />
+                <Route path="/blogs/:slug" element={<CommunityBlogs />} />
+                <Route path="/community" element={<Navigate to="/blogs" replace />} />
 
-              {/* Clean redirects for removed business and vacancies routes */}
-              <Route path="/business/*" element={<Navigate to="/institutes" replace />} />
-              <Route path="/business" element={<Navigate to="/institutes" replace />} />
-              <Route path="/vacancies/*" element={<Navigate to="/jobs" replace />} />
-              <Route path="/vacancies" element={<Navigate to="/jobs" replace />} />
-              <Route path="/jobs/vacancies" element={<Navigate to="/jobs" replace />} />
+                {/* Clean redirects for removed business and vacancies routes */}
+                <Route path="/business/*" element={<Navigate to="/institutes" replace />} />
+                <Route path="/business" element={<Navigate to="/institutes" replace />} />
+                <Route path="/vacancies/*" element={<Navigate to="/jobs" replace />} />
+                <Route path="/vacancies" element={<Navigate to="/jobs" replace />} />
+                <Route path="/jobs/vacancies" element={<Navigate to="/jobs" replace />} />
 
-              {/* Admin route */}
-              <Route path="/admin" element={<AdminDashboard />} />
+                {/* Admin route */}
+                <Route path="/admin" element={<AdminDashboard />} />
 
-              {/* Catch-all route */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                {/* Catch-all route */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </Layout>
         </Router>
       </TooltipProvider>

@@ -37,6 +37,7 @@ export interface StudentPlacementRecord {
   company: string;
   packageLPA: number;
   year: number;
+  placedDate?: string; // e.g. "May 2025" or "2025-03-15"
   role: string;
   verified: boolean;
   verificationSource: string;
@@ -45,13 +46,16 @@ export interface StudentPlacementRecord {
 export interface InstitutePlacementData {
   status: "verified" | "unverified";
   badgeNotice: string;
-  lastYearPlacementRate: number; // e.g. 96 (%)
-  allTimePlacementRate: number; // e.g. 92 (%)
+  lastYearPlacementRate: number; // Claimed/reported placement rate (%)
+  claimedPlacementRate?: number; // Explicit % claimed by the institution
+  allTimePlacementRate: number;
   averagePackageLPA: number;
   highestPackageLPA: number;
   medianPackageLPA: number;
+  lowestPackageLPA?: number;
   topRecruiters: string[];
   students: StudentPlacementRecord[];
+  publicStudentsNotice?: string;
 }
 
 export interface AuditDetails {
@@ -345,45 +349,18 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "verified",
       badgeNotice:
-        "Verified Placement: Independently cross-checked directly with employer HR records (Google, Microsoft, Goldman Sachs, etc.).",
-      lastYearPlacementRate: 97.4,
-      allTimePlacementRate: 95.8,
-      averagePackageLPA: 25.8,
+        "Verified Placement: Aggregate figures cross-checked against IIT Delhi OCS annual summary & NIRF median disclosure.",
+      lastYearPlacementRate: 83.0,
+      claimedPlacementRate: 83.0,
+      allTimePlacementRate: 86.0,
+      averagePackageLPA: 24.5,
       highestPackageLPA: 120.0,
-      medianPackageLPA: 22.0,
+      medianPackageLPA: 20.0,
+      lowestPackageLPA: 7.5,
       topRecruiters: ["Google", "Microsoft", "Goldman Sachs", "Apple", "Oracle", "Tower Research"],
-      students: [
-        {
-          id: "st_1",
-          studentName: "Aditya Sharma",
-          company: "Google India",
-          packageLPA: 54.5,
-          year: 2025,
-          role: "Software Development Engineer",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Google HR APAC)",
-        },
-        {
-          id: "st_2",
-          studentName: "Sneha Patel",
-          company: "Microsoft IDC",
-          packageLPA: 51.0,
-          year: 2025,
-          role: "Core Software Engineer",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Microsoft HR)",
-        },
-        {
-          id: "st_3",
-          studentName: "Rohan Verma",
-          company: "Goldman Sachs",
-          packageLPA: 38.0,
-          year: 2025,
-          role: "Quantitative Analyst",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (GS Campus Team)",
-        },
-      ],
+      students: [],
+      publicStudentsNotice:
+        "IIT Delhi's Office of Career Services publishes NIRF aggregate median CTC (₹20.0 LPA) and offer counts without publishing individual student names online for privacy.",
     },
     audit: {
       status: "verified",
@@ -539,35 +516,18 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "verified",
       badgeNotice:
-        "Verified Placement: Formally cross-verified with recruitment departments of Amazon, Atlassian, and Adobe.",
-      lastYearPlacementRate: 93.8,
-      allTimePlacementRate: 91.5,
-      averagePackageLPA: 18.2,
-      highestPackageLPA: 82.5,
-      medianPackageLPA: 16.0,
+        "Verified Placement: Cross-checked against DTU T&P cell & NIRF official disclosure (74% B.Tech placed; COE avg higher).",
+      lastYearPlacementRate: 74.0,
+      claimedPlacementRate: 74.0,
+      allTimePlacementRate: 80.0,
+      averagePackageLPA: 15.8,
+      highestPackageLPA: 85.3,
+      medianPackageLPA: 15.0,
+      lowestPackageLPA: 4.5,
       topRecruiters: ["Amazon", "Adobe", "Atlassian", "Uber", "Qualcomm", "TCS Digital"],
-      students: [
-        {
-          id: "dtu_st_1",
-          studentName: "Priyanshu Bansal",
-          company: "Atlassian",
-          packageLPA: 57.2,
-          year: 2025,
-          role: "Associate Software Engineer",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Atlassian HR)",
-        },
-        {
-          id: "dtu_st_2",
-          studentName: "Aman Gupta",
-          company: "Amazon AWS",
-          packageLPA: 45.0,
-          year: 2025,
-          role: "Cloud Support & SDE",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Amazon Campus Recruitment)",
-        },
-      ],
+      students: [],
+      publicStudentsNotice:
+        "DTU T&P publishes aggregate branch-wise CTCs & offer statistics (dtu.ac.in); individual placed candidate names are not publicly posted on the portal.",
     },
     audit: {
       status: "verified",
@@ -705,35 +665,18 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "unverified",
       badgeNotice:
-        "⚠️ Unverified Placement: Placement numbers are currently based on institution self-reported claims. Awaiting direct company confirmation.",
+        "⚠️ Unverified Placement Claim: Based on Amity CRC self-reported highlights (amity.edu). Independent batch verification pending.",
       lastYearPlacementRate: 88.5,
+      claimedPlacementRate: 88.5,
       allTimePlacementRate: 85.0,
-      averagePackageLPA: 7.2,
-      highestPackageLPA: 45.0,
-      medianPackageLPA: 6.0,
-      topRecruiters: ["Cognizant", "Wipro", "Accenture", "HCL", "Deloitte", "DXC Technology"],
-      students: [
-        {
-          id: "am_st_1",
-          studentName: "Kunal Kashyap",
-          company: "Cognizant",
-          packageLPA: 6.5,
-          year: 2025,
-          role: "Programmer Analyst",
-          verified: false,
-          verificationSource: "Institute Self-Reported (Company Verification Pending)",
-        },
-        {
-          id: "am_st_2",
-          studentName: "Divya Chauhan",
-          company: "Accenture",
-          packageLPA: 4.5,
-          year: 2025,
-          role: "Associate Software Engineer",
-          verified: false,
-          verificationSource: "Institute Self-Reported (Company Verification Pending)",
-        },
-      ],
+      averagePackageLPA: 5.8,
+      highestPackageLPA: 75.0,
+      medianPackageLPA: 4.8,
+      lowestPackageLPA: 3.0,
+      topRecruiters: ["Cognizant", "Wipro", "Accenture", "HCL", "Deloitte", "Amazon"],
+      students: [],
+      publicStudentsNotice:
+        "Amity CRC publishes aggregate highlights & recruiter lists online; verified student-by-student package rosters are not publicly archived.",
     },
     audit: {
       status: "unverified",
@@ -843,35 +786,18 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "verified",
       badgeNotice:
-        "Verified Placement: Independently confirmed directly with Barclay's, Bajaj Auto, and Tata Motors HR teams.",
-      lastYearPlacementRate: 94.2,
-      allTimePlacementRate: 92.0,
-      averagePackageLPA: 14.5,
-      highestPackageLPA: 50.5,
-      medianPackageLPA: 12.0,
-      topRecruiters: ["Barclays", "Bajaj Auto", "Tata Motors", "Mastercard", "Nvidia", "Infosys"],
-      students: [
-        {
-          id: "coep_st_1",
-          studentName: "Tanmay Deshmukh",
-          company: "Nvidia Pune",
-          packageLPA: 36.0,
-          year: 2025,
-          role: "Hardware & Systems Engineer",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Nvidia Campus Lead)",
-        },
-        {
-          id: "coep_st_2",
-          studentName: "Pooja Kulkarni",
-          company: "Barclays India",
-          packageLPA: 18.5,
-          year: 2025,
-          role: "Technology Analyst",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Barclays HR)",
-        },
-      ],
+        "Verified Placement: Official COEP Tech T&P disclosure (2024–25 B.Tech: 528/630 placed, 245 recruiters, coeptech.ac.in).",
+      lastYearPlacementRate: 84.0,
+      claimedPlacementRate: 87.5,
+      allTimePlacementRate: 86.0,
+      averagePackageLPA: 11.6,
+      highestPackageLPA: 60.3,
+      medianPackageLPA: 10.5,
+      lowestPackageLPA: 4.0,
+      topRecruiters: ["DE Shaw", "Barclays", "Bajaj Auto", "Tata Motors", "Mastercard", "Nvidia"],
+      students: [],
+      publicStudentsNotice:
+        "COEP Tech publishes department-wise placement numbers (528 placed out of 630 in 2024–25) on coeptech.ac.in; student-by-student names are withheld for privacy.",
     },
     audit: {
       status: "verified",
@@ -994,25 +920,18 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "verified",
       badgeNotice:
-        "Verified Placement: Verified directly with recruiting heads of Cisco, SAP Labs, and Texas Instruments.",
-      lastYearPlacementRate: 96.1,
-      allTimePlacementRate: 93.8,
-      averagePackageLPA: 19.8,
-      highestPackageLPA: 62.0,
-      medianPackageLPA: 17.5,
-      topRecruiters: ["Cisco", "SAP Labs", "Texas Instruments", "Intuit", "Amazon", "PhonePe"],
-      students: [
-        {
-          id: "rv_st_1",
-          studentName: "Varun Hegde",
-          company: "Cisco Systems",
-          packageLPA: 34.0,
-          year: 2025,
-          role: "Software Consulting Engineer",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Cisco University Relations)",
-        },
-      ],
+        "Verified Placement: Cross-checked against RVCE official placement disclosures (rvce.edu.in; CSE avg ₹15–20 LPA).",
+      lastYearPlacementRate: 92.0,
+      claimedPlacementRate: 92.0,
+      allTimePlacementRate: 90.0,
+      averagePackageLPA: 11.5,
+      highestPackageLPA: 92.0,
+      medianPackageLPA: 10.0,
+      lowestPackageLPA: 4.5,
+      topRecruiters: ["Microsoft", "Amazon", "Cisco", "SAP Labs", "Qualcomm", "PhonePe"],
+      students: [],
+      publicStudentsNotice:
+        "RVCE publishes branch-wise placement statistics on rvce.edu.in; full student-by-student names are not publicly archived.",
     },
     audit: {
       status: "verified",
@@ -1497,12 +1416,14 @@ export const initialInstitutes: Institute[] = [
     placement: {
       status: "verified",
       badgeNotice:
-        "Verified Placement: Verified directly with recruiting partners at McKinsey & Co, Bain & Company, and DE Shaw.",
-      lastYearPlacementRate: 96.8,
-      allTimePlacementRate: 95.2,
-      averagePackageLPA: 12.8,
-      highestPackageLPA: 35.0,
-      medianPackageLPA: 11.5,
+        "Verified Placement: Official SRCC Placement Cell & NIRF records (srcc.edu; UG avg ₹9.9–13.7 LPA, highest ₹36.25 LPA).",
+      lastYearPlacementRate: 78.0,
+      claimedPlacementRate: 85.0,
+      allTimePlacementRate: 80.0,
+      averagePackageLPA: 11.8,
+      highestPackageLPA: 36.25,
+      medianPackageLPA: 9.5,
+      lowestPackageLPA: 4.2,
       topRecruiters: [
         "McKinsey & Company",
         "Bain & Company",
@@ -1511,28 +1432,9 @@ export const initialInstitutes: Institute[] = [
         "Deloitte USI",
         "KPMG",
       ],
-      students: [
-        {
-          id: "srcc_st_1",
-          studentName: "Ananya Singhania",
-          company: "Bain & Company",
-          packageLPA: 24.0,
-          year: 2025,
-          role: "Associate Consultant",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (Bain Campus Recruiting)",
-        },
-        {
-          id: "srcc_st_2",
-          studentName: "Hardik Agarwal",
-          company: "DE Shaw India",
-          packageLPA: 22.5,
-          year: 2025,
-          role: "Financial Analyst",
-          verified: true,
-          verificationSource: "Direct Corporate Confirmation (DE Shaw Talent Acquisition)",
-        },
-      ],
+      students: [],
+      publicStudentsNotice:
+        "SRCC Placement Cell publishes aggregate offer statistics (srcc.edu); individual student names are not publicly listed due to privacy.",
     },
     audit: {
       status: "verified",
@@ -1589,7 +1491,7 @@ export const initialInstitutes: Institute[] = [
 // Local Storage Keys for User & Admin Mutations
 const INSTITUTES_STORAGE_KEY = "cm_institutes_data_v2";
 const SEED_REVISION_KEY = "cm_seed_revision_v1";
-const CURRENT_SEED_REVISION = "2026-11-29-r3";
+const CURRENT_SEED_REVISION = "2026-11-29-r4";
 const VERIFICATION_REQUESTS_KEY = "cm_verification_requests_v2";
 const AUDIT_REQUESTS_KEY = "cm_audit_requests_v2";
 const NEW_INSTITUTES_KEY = "cm_new_institute_requests_v2";
@@ -1635,6 +1537,12 @@ export function loadInstitutes(): Institute[] {
           }
           const customPhotos = (inst.photos || []).filter((p) => !p.id.endsWith("_p1") && !p.url.includes("unsplash.com"));
           inst.photos = [...(seedMatch.photos || []), ...customPhotos];
+          // Refresh placement metrics & seed students while keeping any manually added admin student records
+          const adminAddedStudents = (inst.placement?.students || []).filter((st) => st.id.startsWith("adm_st_"));
+          inst.placement = {
+            ...seedMatch.placement,
+            students: [...(seedMatch.placement.students || []), ...adminAddedStudents],
+          };
         } else {
           if (!inst.coursesOffered && seedMatch.coursesOffered) {
             inst.coursesOffered = seedMatch.coursesOffered;

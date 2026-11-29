@@ -26,6 +26,7 @@ import {
   Target,
   ArrowRight,
   Layers,
+  X,
 } from "lucide-react";
 import ProfessionDetailModal from "@/components/career/ProfessionDetailModal";
 import StudentAccountModal from "@/components/StudentAccountModal";
@@ -351,24 +352,24 @@ export default function InteractiveCareerMap() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top Header Bar */}
-      <div className="border-b bg-background/95 backdrop-blur-sm py-4 px-4">
-        <div className="container max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-career-primary to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
-              <MapPin className="h-5 w-5" />
+      {/* Top Header Bar (Compact on phone) */}
+      <div className="border-b bg-background/95 backdrop-blur-sm py-2.5 sm:py-4 px-3 sm:px-4">
+        <div className="container max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-career-primary to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
+              <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-foreground">
                   Interactive Career Map
                 </h1>
                 <Badge variant="secondary" className="text-[10px] py-0 font-medium">
-                  {professionOnlyNodes.length} Professions Mapped
+                  {professionOnlyNodes.length} Professions
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Pick multiple target professions to compare pathways or click any node to open its full roadmap.
+              <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-1">
+                Compare career paths or tap any profession card for full milestones.
               </p>
             </div>
           </div>
@@ -377,56 +378,56 @@ export default function InteractiveCareerMap() {
               size="sm"
               onClick={() => setIsAccountModalOpen(true)}
               variant="outline"
-              className="text-xs h-8 border-blue-500/40 text-blue-600 dark:text-blue-400 font-semibold"
+              className="text-[11px] sm:text-xs h-7 sm:h-8 border-blue-500/40 text-blue-600 dark:text-blue-400 font-semibold"
             >
-              <Sparkles className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
-              {activeStudent ? `Synced: ${activeStudent.name || activeStudent.studentId}` : "Sign In to Sync Paths"}
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 text-amber-500" />
+              {activeStudent ? `Synced: ${activeStudent.name || activeStudent.studentId}` : "Sign In to Sync"}
             </Button>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <section className="py-6 px-4">
-        <div className="container max-w-7xl mx-auto space-y-6">
-          {/* Multi-Profession Preference Picker & Personalization */}
-          <Card className="border-2 border-blue-200 dark:border-blue-900 bg-gradient-to-r from-blue-50/70 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/30 dark:via-indigo-950/20 dark:to-purple-950/20">
-            <CardContent className="p-4 sm:p-5 space-y-3">
+      <section className="py-3 sm:py-6 px-3 sm:px-4">
+        <div className="container max-w-7xl mx-auto space-y-3 sm:space-y-6">
+          {/* Multi-Profession Preference Picker & Personalization (Compact horizontal scroll on mobile) */}
+          <Card className="border border-blue-200 dark:border-blue-900 bg-gradient-to-r from-blue-50/70 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/30 dark:via-indigo-950/20 dark:to-purple-950/20">
+            <CardContent className="p-3 sm:p-5 space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                    <Target className="h-4 w-4 text-blue-600" />
-                    Choose Your Target Professions (Multi-Select)
+                <div className="min-w-0">
+                  <h2 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
+                    <Target className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 shrink-0" />
+                    Pick Target Professions (Multi-Select)
                   </h2>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-1 sm:line-clamp-none">
                     {activeStudent?.targetProfessions && activeStudent.targetProfessions.length > 0
-                      ? "Showing your saved multi-profession preferences below. You can add or remove any profession anytime."
-                      : "Not sure about one fixed role? Select 2–4 professions you want to explore and save them to your Student Account."}
+                      ? "Showing your saved preferences below."
+                      : "Tap 2–4 professions to compare & save to your Student ID."}
                   </p>
                 </div>
 
                 {targetProfessions.length > 0 && (
                   <div className="flex items-center gap-2 shrink-0">
                     {prefsSavedFeedback ? (
-                      <Badge className="bg-emerald-600 text-white text-xs gap-1 py-1 px-2.5">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Preferences Saved
+                      <Badge className="bg-emerald-600 text-white text-[11px] gap-1 py-0.5 px-2">
+                        <CheckCircle2 className="h-3 w-3" /> Saved
                       </Badge>
                     ) : (
                       <Button
                         type="button"
                         size="sm"
                         onClick={handleSaveTargetProfessions}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 gap-1.5"
+                        className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] h-7 sm:h-8 gap-1"
                       >
-                        <BookmarkCheck className="h-3.5 w-3.5" />
-                        {activeStudent ? "Save Selected Professions" : "Save & Sync via Student Login"}
+                        <BookmarkCheck className="h-3 w-3" />
+                        {activeStudent ? "Save Selected" : "Save via Login"}
                       </Button>
                     )}
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex overflow-x-auto sm:flex-wrap gap-1.5 pb-1">
                 {professionOnlyNodes.map((prof) => {
                   const selected = isTargetProfession(prof.title);
                   return (
@@ -434,7 +435,7 @@ export default function InteractiveCareerMap() {
                       key={prof.id}
                       type="button"
                       onClick={() => toggleTargetProfession(prof.title)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
                         selected
                           ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                           : "bg-background/80 hover:bg-muted text-muted-foreground border-border"
@@ -481,13 +482,24 @@ export default function InteractiveCareerMap() {
           <div className="bg-card p-4 rounded-2xl shadow-sm border space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div className="relative md:col-span-2">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   placeholder="Search professions, skills or packages..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 text-xs h-9"
+                  className="pl-9 pr-8 text-xs h-9"
                 />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
+                    aria-label="Clear profession search"
+                    title="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <div>
@@ -525,9 +537,39 @@ export default function InteractiveCareerMap() {
           </div>
 
           {/* Map Layout Grid */}
-          <div className="grid lg:grid-cols-4 gap-6">
-            {/* Sidebar Guide */}
-            <div className="space-y-4">
+          <div className="grid lg:grid-cols-4 gap-4 sm:gap-6">
+            {/* Mobile Compact Domain Strip */}
+            <div className="lg:hidden flex overflow-x-auto gap-1.5 pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedField("all")}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap shrink-0 ${
+                  selectedField === "all"
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-card text-muted-foreground border-border"
+                }`}
+              >
+                All Domains ({professionOnlyNodes.length})
+              </button>
+              {careerFields.map((field) => (
+                <button
+                  type="button"
+                  key={`m_${field.value}`}
+                  onClick={() => setSelectedField(field.value)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                    selectedField === field.value
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-card text-muted-foreground border-border"
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full bg-gradient-to-r ${field.color} shrink-0`} />
+                  {field.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Sidebar Guide (Desktop only so mobile stays compact) */}
+            <div className="hidden lg:block space-y-4">
               <Card className="border shadow-sm">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-bold flex items-center gap-1.5">
@@ -676,7 +718,7 @@ export default function InteractiveCareerMap() {
                   </h2>
                   <span className="text-[11px] text-muted-foreground">Tap any card for milestones & salary</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                   {filteredNodes
                     .filter((n) => n.type === "career")
                     .map((node) => {
@@ -685,21 +727,25 @@ export default function InteractiveCareerMap() {
                         <Card
                           key={`card_${node.id}`}
                           onClick={() => setSelectedProfessionForDetail(node)}
-                          className={`cursor-pointer transition-all hover:shadow-md ${
+                          className={`cursor-pointer transition-all hover:shadow-md flex flex-col justify-between ${
                             highlighted ? "border-2 border-blue-500 bg-blue-50/40 dark:bg-blue-950/20" : ""
                           }`}
                         >
-                          <CardContent className="p-4 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="font-bold text-xs sm:text-sm text-foreground">{node.title}</div>
-                              <Badge variant="secondary" className="text-[10px] shrink-0">
-                                {node.salary}
-                              </Badge>
+                          <CardContent className="p-2.5 sm:p-4 space-y-1.5 flex-1 flex flex-col justify-between">
+                            <div className="space-y-1 min-w-0">
+                              <h3 className="font-bold text-xs sm:text-sm text-foreground leading-snug line-clamp-2">
+                                {node.title}
+                              </h3>
+                              <div>
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                  {node.salary}
+                                </Badge>
+                              </div>
                             </div>
-                            <p className="text-[11px] text-muted-foreground line-clamp-2">{node.description}</p>
-                            <div className="flex items-center justify-between pt-1 text-[11px]">
-                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{node.growth}</span>
-                              <span className="text-blue-600 dark:text-blue-400 font-medium">View Dossier →</span>
+                            <p className="hidden sm:line-clamp-2 text-[11px] text-muted-foreground">{node.description}</p>
+                            <div className="flex items-center justify-between pt-1 text-[10px] sm:text-[11px] gap-1">
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold truncate">{node.growth}</span>
+                              <span className="text-blue-600 dark:text-blue-400 font-medium shrink-0">View →</span>
                             </div>
                           </CardContent>
                         </Card>

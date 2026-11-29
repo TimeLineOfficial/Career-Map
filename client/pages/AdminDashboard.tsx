@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,6 +41,9 @@ import {
   ShieldAlert,
   MapPin,
   Share2,
+  Search,
+  X,
+  Briefcase,
 } from "lucide-react";
 import {
   Institute,
@@ -87,6 +90,8 @@ export default function AdminDashboard() {
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const isAuthenticatedRef = useRef(false);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState("");
   const [username, setUsername] = useState(() => {
     try {
       return localStorage.getItem("careermap_remember_admin_user") || "";
@@ -122,6 +127,11 @@ export default function AdminDashboard() {
   // Institute Editor Modal State
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingInstitute, setEditingInstitute] = useState<Institute | null>(null);
+  const [editorInitialTab, setEditorInitialTab] = useState<string>("basic");
+
+  // Admin Directory Search & Filter
+  const [adminSearchQuery, setAdminSearchQuery] = useState("");
+  const [adminFilterType, setAdminFilterType] = useState<"all" | "college" | "school" | "unverified_placement">("all");
 
   // New Student Record Modal State
   const [selectedInstForStudents, setSelectedInstForStudents] = useState<string>("");
@@ -191,32 +201,57 @@ export default function AdminDashboard() {
     checkSyncLink();
 
     if (isSessionValid()) {
+      isAuthenticatedRef.current = true;
       setIsAuthenticated(true);
+      setSessionSecondsRemaining(getSessionRemainingSeconds());
+      setSessionExpiredNotice("");
       loadAllData();
     }
 
-    const interval = setInterval(() => {
+    const forceExpireSession = () => {
+      destroySession();
+      isAuthenticatedRef.current = false;
+      setIsAuthenticated(false);
+      setSessionSecondsRemaining(0);
+      setIsEditorOpen(false);
+      setEditingInstitute(null);
+      setEditingAdmin(null);
+      setPassword("");
+      setSessionExpiredNotice("Session time expired. Please log in again.");
+      toast({
+        variant: "destructive",
+        title: "Session Time Expired",
+        description: "Session time expired, please log in again.",
+      });
+    };
+
+    const tick = () => {
       // 1. Lockout check
       const lock = getLockoutStatus();
       setLockoutRemaining(lock.isLocked ? lock.remainingSeconds : 0);
 
-      // 2. Session countdown check
-      if (isSessionValid()) {
-        const remaining = getSessionRemainingSeconds();
-        setSessionSecondsRemaining(remaining);
-        if (remaining <= 0) {
-          // Auto-logout cleanly
-          destroySession();
-          setIsAuthenticated(false);
-          toast({
-            title: "Session Expired",
-            description: "Your 30-minute session has ended. Please log in again to continue.",
-          });
-        }
-      }
-    }, 1000);
+      // 2. Session countdown check (fires even when isSessionValid flips false on expiry)
+      const valid = isSessionValid();
+      const remaining = valid ? getSessionRemainingSeconds() : 0;
 
-    return () => clearInterval(interval);
+      if (valid && remaining > 0) {
+        setSessionSecondsRemaining(remaining);
+      } else if (isAuthenticatedRef.current) {
+        forceExpireSession();
+      } else {
+        setSessionSecondsRemaining(0);
+      }
+    };
+
+    const interval = setInterval(tick, 1000);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", tick);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
 
   const loadAllData = () => {
@@ -264,7 +299,10 @@ export default function AdminDashboard() {
           // ignore
         }
       }
+      isAuthenticatedRef.current = true;
       setIsAuthenticated(true);
+      setSessionExpiredNotice("");
+      setSessionSecondsRemaining(getSessionRemainingSeconds() || 1800);
       loadAllData();
       toast({
         title: "Admin Access Granted",
@@ -282,7 +320,9 @@ export default function AdminDashboard() {
 
   const handleLogout = () => {
     destroySession();
+    isAuthenticatedRef.current = false;
     setIsAuthenticated(false);
+    setSessionExpiredNotice("");
     setUsername("");
     setPassword("");
     setPhone("");
@@ -292,20 +332,45 @@ export default function AdminDashboard() {
     });
   };
 
+  const ensureActiveSession = (): boolean => {
+    if (!isSessionValid() || getSessionRemainingSeconds() <= 0) {
+      destroySession();
+      isAuthenticatedRef.current = false;
+      setIsAuthenticated(false);
+      setIsEditorOpen(false);
+      setEditingInstitute(null);
+      setEditingAdmin(null);
+      setSessionSecondsRemaining(0);
+      setSessionExpiredNotice("Session time expired. Please log in again.");
+      toast({
+        variant: "destructive",
+        title: "Session Time Expired",
+        description: "Session time expired, please log in again.",
+      });
+      return false;
+    }
+    return true;
+  };
+
   // Open Full Editor for an existing institute
-  const handleOpenEditInstitute = (inst: Institute) => {
+  const handleOpenEditInstitute = (inst: Institute, tab = "basic") => {
+    if (!ensureActiveSession()) return;
     setEditingInstitute(inst);
+    setEditorInitialTab(tab);
     setIsEditorOpen(true);
   };
 
   // Open Full Editor for creating a new institute
   const handleOpenCreateInstitute = () => {
+    if (!ensureActiveSession()) return;
     setEditingInstitute(null);
+    setEditorInitialTab("basic");
     setIsEditorOpen(true);
   };
 
   // Save Institute from Editor
   const handleSaveInstituteFromEditor = (savedInst: Institute) => {
+    if (!ensureActiveSession()) return;
     const existingIndex = institutes.findIndex((i) => i.id === savedInst.id);
     let updated: Institute[];
     if (existingIndex !== -1) {
@@ -696,6 +761,12 @@ export default function AdminDashboard() {
               </div>
             ) : (
               <form onSubmit={handleLogin} autoComplete="on" className="space-y-4 text-xs">
+                {sessionExpiredNotice && (
+                  <div className="p-2.5 bg-amber-950/70 border border-amber-700 rounded-lg text-amber-200 text-xs flex items-center gap-2 font-medium">
+                    <Clock className="h-4 w-4 text-amber-400 flex-shrink-0" />
+                    <span>{sessionExpiredNotice}</span>
+                  </div>
+                )}
                 {authError && (
                   <div className="p-2.5 bg-red-950/60 border border-red-800 rounded-lg text-red-300 text-xs flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 text-red-400 flex-shrink-0" />
@@ -887,12 +958,21 @@ export default function AdminDashboard() {
                 <p className="text-xs text-slate-400">
                   Add new schools and colleges, or edit photos, ratings out of 10, fees, ownership tags, and seat capacity.
                 </p>
-                <Button
-                  onClick={handleOpenCreateInstitute}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold gap-2"
-                >
-                  <Plus className="h-4 w-4" /> Add New School / College
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    onClick={handleOpenCreateInstitute}
+                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold gap-2"
+                  >
+                    <Plus className="h-4 w-4" /> Add New School / College
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setActiveTab("directory")}
+                    className="border-slate-700 text-slate-200 hover:bg-slate-800 text-xs font-semibold gap-2"
+                  >
+                    <Search className="h-4 w-4 text-blue-400" /> Search & Edit Colleges / Placements
+                  </Button>
+                </div>
               </Card>
 
               <Card className="bg-slate-950 border-slate-800 text-white p-5 space-y-3">
@@ -913,12 +993,14 @@ export default function AdminDashboard() {
             </div>
           </TabsContent>
 
-          {/* TAB 2: DIRECTORY WITH FULL EDITING FREEDOM */}
+          {/* TAB 2: DIRECTORY WITH FULL EDITING FREEDOM + SEARCH */}
           <TabsContent value="directory" className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-bold text-base text-white">Live Schools & Colleges Directory</h3>
-                <p className="text-xs text-slate-400">Full editing freedom: edit wallpaper, photos, ratings out of 10, fees, pros & cons.</p>
+                <p className="text-xs text-slate-400">
+                  Search any institution, edit 0.1–10.0 ratings, photos, courses, pros/cons, and placement candidates.
+                </p>
               </div>
               <Button
                 size="sm"
@@ -929,101 +1011,194 @@ export default function AdminDashboard() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {institutes.map((inst) => (
-                <Card key={inst.id} className="bg-slate-950 border-slate-800 text-white flex flex-col justify-between">
-                  <CardHeader className="p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Badge variant="outline" className="text-[10px] uppercase border-slate-700 text-slate-300">
-                          {inst.type}
-                        </Badge>
-                        <Badge className={`text-[10px] ${inst.institutionCategory === "government" ? "bg-blue-500/20 text-blue-300 border-blue-500/40" : "bg-purple-500/20 text-purple-300 border-purple-500/40"}`}>
-                          {inst.institutionCategory === "government" ? "Government" : "Private"}
-                        </Badge>
-                        <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px] uppercase">
-                          {inst.ownershipType?.replace("_", " ")}
-                        </Badge>
-                      </div>
-                      <span className="text-xs font-bold text-amber-400">⭐ {inst.ratings.overall} / 10.0</span>
-                    </div>
+            {/* Admin Search Bar with Cross Clear + Filter Pills */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="relative flex-1">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  value={adminSearchQuery}
+                  onChange={(e) => setAdminSearchQuery(e.target.value)}
+                  placeholder="Search college or school by name, city, state, or ID..."
+                  className="pl-9 pr-8 h-9 text-xs bg-slate-900 border-slate-700 text-white"
+                />
+                {adminSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setAdminSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-full hover:bg-slate-800"
+                    aria-label="Clear admin search"
+                    title="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {[
+                  { id: "all", label: `All (${institutes.length})` },
+                  { id: "college", label: "Colleges" },
+                  { id: "school", label: "Schools" },
+                  { id: "unverified_placement", label: "Unverified Placements" },
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setAdminFilterType(pill.id as any)}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      adminFilterType === pill.id
+                        ? "bg-blue-600 text-white border-blue-500"
+                        : "bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800"
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                    <CardTitle className="text-sm font-bold text-white line-clamp-1">
-                      {inst.name}
-                    </CardTitle>
-                    <CardDescription className="text-[11px] text-slate-400 flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-slate-500" />
-                      {inst.location.city}, {inst.location.state} • Est. {inst.establishedYear}
-                    </CardDescription>
-                  </CardHeader>
+            {(() => {
+              const q = adminSearchQuery.trim().toLowerCase();
+              const filteredAdminInsts = institutes.filter((inst) => {
+                const matchesQuery =
+                  !q ||
+                  inst.name.toLowerCase().includes(q) ||
+                  inst.shortName.toLowerCase().includes(q) ||
+                  inst.location.city.toLowerCase().includes(q) ||
+                  inst.location.state.toLowerCase().includes(q) ||
+                  inst.id.toLowerCase().includes(q);
+                const matchesType =
+                  adminFilterType === "all"
+                    ? true
+                    : adminFilterType === "college"
+                    ? inst.type !== "school"
+                    : adminFilterType === "school"
+                    ? inst.type === "school"
+                    : inst.type !== "school" && inst.placement?.status !== "verified";
+                return matchesQuery && matchesType;
+              });
 
-                  <CardContent className="p-4 pt-0 space-y-3">
-                    <div className="text-[11px] grid grid-cols-2 gap-2 text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80">
-                      <div>Students: <strong className="text-white">{inst.totalStudentsEnrolled?.toLocaleString() || "N/A"}</strong></div>
-                      <div>Seats: <strong className="text-white">{inst.seatMatrix?.availableSeats || "N/A"} / {inst.seatMatrix?.totalSeats || "N/A"}</strong></div>
-                      <div>Tuition: <strong className="text-emerald-400">₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}</strong></div>
-                      <div>Photos: <strong className="text-white">{inst.photos?.length || 0}</strong></div>
-                    </div>
+              if (filteredAdminInsts.length === 0) {
+                return (
+                  <div className="p-8 rounded-xl border border-slate-800 bg-slate-950 text-center text-xs text-slate-400">
+                    No institutions matched "{adminSearchQuery}". Click the cross button to reset your search.
+                  </div>
+                );
+              }
 
-                    {/* Verification Status Badges & 1-Click Toggles */}
-                    <div className="space-y-1.5 pt-1">
-                      {inst.type !== "school" && (
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[11px] text-slate-400">Placement Status:</span>
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredAdminInsts.map((inst) => (
+                    <Card key={inst.id} className="bg-slate-950 border-slate-800 text-white flex flex-col justify-between">
+                      <CardHeader className="p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant="outline" className="text-[10px] uppercase border-slate-700 text-slate-300">
+                              {inst.type}
+                            </Badge>
+                            <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px] uppercase">
+                              {inst.ownershipType?.replace("_", " ") || inst.institutionCategory}
+                            </Badge>
+                          </div>
+                          <span className="text-xs font-bold text-amber-400">⭐ {inst.ratings.overall} / 10.0</span>
+                        </div>
+
+                        <CardTitle className="text-sm font-bold text-white line-clamp-1">
+                          {inst.name}
+                        </CardTitle>
+                        <CardDescription className="text-[11px] text-slate-400 flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-slate-500" />
+                          {inst.location.city}, {inst.location.state} • Est. {inst.establishedYear}
+                        </CardDescription>
+                      </CardHeader>
+
+                      <CardContent className="p-4 pt-0 space-y-3">
+                        <div className="text-[11px] grid grid-cols-2 gap-2 text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80">
+                          <div>Tuition: <strong className="text-emerald-400">₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}</strong></div>
+                          <div>Photos: <strong className="text-white">{inst.photos?.length || 0}</strong></div>
+                          {inst.type !== "school" ? (
+                            <>
+                              <div>Avg/Top: <strong className="text-blue-300">₹{inst.placement.averagePackageLPA} / ₹{inst.placement.highestPackageLPA}L</strong></div>
+                              <div>Claimed: <strong className="text-amber-300">{inst.placement.claimedPlacementRate ?? inst.placement.lastYearPlacementRate}% ({inst.placement.students?.length || 0} rec)</strong></div>
+                            </>
+                          ) : (
+                            <>
+                              <div>Students: <strong className="text-white">{inst.totalStudentsEnrolled?.toLocaleString() || "N/A"}</strong></div>
+                              <div>Boards: <strong className="text-white">{inst.boards?.join(", ") || "CBSE"}</strong></div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Verification Status Badges & 1-Click Toggles */}
+                        <div className="space-y-1.5 pt-1">
+                          {inst.type !== "school" && (
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[11px] text-slate-400">Placement Status:</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleTogglePlacementStatus(inst.id)}
+                                className={`h-6 text-[10px] px-2 font-bold ${
+                                  inst.placement.status === "verified"
+                                    ? "bg-emerald-950/60 text-emerald-300 border border-emerald-700"
+                                    : "bg-amber-950/60 text-amber-300 border border-amber-700"
+                                }`}
+                              >
+                                {inst.placement.status === "verified" ? "✓ Verified by CareerMap" : "⚠️ Unverified Claim"}
+                              </Button>
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[11px] text-slate-400">Campus Audit:</span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleToggleAuditStatus(inst.id)}
+                              className={`h-6 text-[10px] px-2 font-bold ${
+                                inst.audit.status === "verified"
+                                  ? "bg-purple-950/60 text-purple-300 border border-purple-700"
+                                  : "bg-slate-800 text-slate-400 border border-slate-700"
+                              }`}
+                            >
+                              {inst.audit.status === "verified" ? "✓ Audited" : "⚠️ Pending"}
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Actions: Placements Shortcut, Edit Full Details & Delete */}
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-slate-800/80">
+                          {inst.type !== "school" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenEditInstitute(inst, "placement")}
+                              className="h-7 text-[11px] border-emerald-700/60 text-emerald-300 hover:bg-emerald-950/50 gap-1"
+                            >
+                              <Briefcase className="h-3 w-3" /> Placements
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            onClick={() => handleOpenEditInstitute(inst, "basic")}
+                            className="h-7 text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                          >
+                            <Edit className="h-3.5 w-3.5" /> Edit All
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => handleTogglePlacementStatus(inst.id)}
-                            className={`h-6 text-[10px] px-2 font-bold ${
-                              inst.placement.status === "verified"
-                                ? "bg-emerald-950/60 text-emerald-300 border border-emerald-700"
-                                : "bg-amber-950/60 text-amber-300 border border-amber-700"
-                            }`}
+                            onClick={() => handleDeleteInstitute(inst.id, inst.name)}
+                            className="h-7 text-xs text-red-400 hover:text-red-300 hover:bg-red-950/40 p-1.5"
                           >
-                            {inst.placement.status === "verified" ? "✓ Verified" : "⚠️ Unverified"}
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
-                      )}
-
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-[11px] text-slate-400">Campus Audit:</span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleToggleAuditStatus(inst.id)}
-                          className={`h-6 text-[10px] px-2 font-bold ${
-                            inst.audit.status === "verified"
-                              ? "bg-purple-950/60 text-purple-300 border border-purple-700"
-                              : "bg-slate-800 text-slate-400 border border-slate-700"
-                          }`}
-                        >
-                          {inst.audit.status === "verified" ? "✓ Audited" : "⚠️ Pending"}
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Actions: Edit & Delete */}
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800/80">
-                      <Button
-                        size="sm"
-                        onClick={() => handleOpenEditInstitute(inst)}
-                        className="h-7 text-xs bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
-                      >
-                        <Edit className="h-3.5 w-3.5" /> Edit Full Details
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDeleteInstitute(inst.id, inst.name)}
-                        className="h-7 text-xs text-red-400 hover:text-red-300 hover:bg-red-950/40 p-1.5"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              );
+            })()}
           </TabsContent>
 
           {/* TAB 3: VERIFICATION REQUESTS */}
@@ -1483,6 +1658,7 @@ export default function AdminDashboard() {
         onClose={() => setIsEditorOpen(false)}
         institute={editingInstitute}
         onSave={handleSaveInstituteFromEditor}
+        initialTab={editorInitialTab}
       />
 
       {/* Edit Admin Account Modal */}

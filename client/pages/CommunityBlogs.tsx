@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   BlogPost,
   BlogCategory,
@@ -38,6 +38,7 @@ import {
   Trash2,
   Tag,
   ArrowLeft,
+  X,
 } from "lucide-react";
 
 const CATEGORIES: { id: BlogCategory | "all"; labelKey: string; fallbackLabel: string }[] = [
@@ -94,6 +95,7 @@ const renderRichInline = (line: string, keyPrefix: string) => {
 
 export default function CommunityBlogs() {
   const { slug } = useParams<{ slug?: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const { currentLanguage, getText } = useDataStore();
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -132,7 +134,15 @@ export default function CommunityBlogs() {
     } else {
       setSelectedPost(null);
     }
-  }, [slug]);
+    const params = new URLSearchParams(location.search);
+    if (params.get("write") === "1") {
+      if (!loadActiveStudentProfile()) {
+        window.dispatchEvent(new CustomEvent("open-student-account-modal"));
+      } else {
+        setIsCreating(true);
+      }
+    }
+  }, [slug, location.search]);
 
   const displayPost = selectedPost ? getLocalizedBlogPost(selectedPost, currentLanguage) : null;
 
@@ -292,9 +302,9 @@ export default function CommunityBlogs() {
   };
 
   return (
-    <div className="min-h-screen py-8">
+    <div className="min-h-screen py-3 sm:py-8">
       {/* SEO Title & Description */}
-      <div className="container max-w-5xl mx-auto px-4 space-y-6">
+      <div className="container max-w-5xl mx-auto px-3 sm:px-4 space-y-4 sm:space-y-6">
         {/* Detail View of a Single Post */}
         {displayPost && selectedPost ? (
           <div className="space-y-6">
@@ -511,22 +521,23 @@ export default function CommunityBlogs() {
         ) : (
           /* List & Hub View */
           <div className="space-y-6">
-            {/* Header Banner */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-blue-900/90 via-indigo-900/90 to-purple-900/90 text-white shadow-lg">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
+            {/* Header Banner (Compact on mobile so articles appear immediately) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-900/90 via-indigo-900/90 to-purple-900/90 text-white shadow-md">
+              <div className="space-y-1 min-w-0">
+                <div className="hidden sm:flex flex-wrap items-center gap-2">
                   <Badge className="bg-white/20 text-white border-white/30 text-[10px]">{getText("blog_hub_badge")}</Badge>
                   <span className="text-xs text-blue-200">{getText("blog_hub_subtitle_badge")}</span>
                 </div>
-                <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug sm:leading-tight">
+                <h1 className="text-base sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
                   {getText("blog_hub_title")}
                 </h1>
-                <p className="text-xs text-blue-100 max-w-xl leading-relaxed">
+                <p className="text-[11px] sm:text-xs text-blue-100 max-w-xl leading-snug line-clamp-1 sm:line-clamp-2">
                   {getText("blog_hub_desc")}
                 </p>
               </div>
 
               <Button
+                size="sm"
                 onClick={() => {
                   if (!storedStudent) {
                     window.dispatchEvent(new CustomEvent("open-student-account-modal"));
@@ -535,9 +546,9 @@ export default function CommunityBlogs() {
                   setIsCreating(!isCreating);
                   setEditingPostId(null);
                 }}
-                className="bg-white text-blue-900 hover:bg-blue-50 font-bold text-xs gap-1.5 h-9 flex-shrink-0 w-full md:w-auto"
+                className="bg-white text-blue-900 hover:bg-blue-50 font-bold text-[11px] sm:text-xs gap-1 h-8 px-3 flex-shrink-0 w-full sm:w-auto"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 {isCreating ? getText("blog_cancel") : getText("blog_write_article")}
               </Button>
             </div>
@@ -650,13 +661,24 @@ export default function CommunityBlogs() {
 
                 {/* Search Box */}
                 <div className="relative w-full sm:w-64">
-                  <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+                  <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground pointer-events-none" />
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={getText("blog_search_placeholder")}
-                    className="text-xs h-8 pl-8"
+                    className="text-xs h-8 pl-8 pr-7"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
+                      aria-label="Clear blog search"
+                      title="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

@@ -216,7 +216,7 @@ async function run() {
       routePath: p.path,
       title: p.title,
       description: p.desc,
-      bodyHtml: `<main style="max-width:960px;margin:0 auto;padding:2rem;font-family:system-ui,sans-serif;"><h1>${escHtml(p.h1)}</h1><p>${escHtml(p.desc)}</p><nav><a href="${basePathPrefix}/institutes">Directory</a> | <a href="${basePathPrefix}/blogs">Blogs</a> | <a href="${basePathPrefix}/compare">Compare</a></nav></main>`,
+      bodyHtml: `<main style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"><h1>${escHtml(p.h1)}</h1><p>${escHtml(p.desc)}</p><nav><a href="${basePathPrefix}/institutes">Directory</a> | <a href="${basePathPrefix}/blogs">Blogs</a> | <a href="${basePathPrefix}/compare">Compare</a></nav></main>`,
     });
     writeRouteHtml(p.path, html);
   }
@@ -252,7 +252,7 @@ async function run() {
       routePath,
       title,
       description: desc,
-      bodyHtml: `<main style="max-width:960px;margin:0 auto;padding:2rem;font-family:system-ui,sans-serif;"><h1>Best Colleges &amp; Schools in ${escHtml(info.city)}, ${escHtml(info.state)}</h1><p>${escHtml(desc)}</p><ul>${listItemsHtml}</ul><p><a href="${basePathPrefix}/institutes">View All Cities</a> | <a href="${basePathPrefix}/blogs">Read City Admission Guides</a></p></main>`,
+      bodyHtml: `<main style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"><h1>Best Colleges &amp; Schools in ${escHtml(info.city)}, ${escHtml(info.state)}</h1><p>${escHtml(desc)}</p><ul>${listItemsHtml}</ul><p><a href="${basePathPrefix}/institutes">View All Cities</a> | <a href="${basePathPrefix}/blogs">Read City Admission Guides</a></p></main>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
@@ -284,7 +284,7 @@ async function run() {
       routePath,
       title,
       description: desc,
-      bodyHtml: `<main style="max-width:960px;margin:0 auto;padding:2rem;font-family:system-ui,sans-serif;"><h1>${escHtml(inst.name)}</h1><p>${escHtml(desc)}</p><p>Address: ${escHtml(inst.location?.address || '')} | Website: <a href="${escHtml(inst.website)}">${escHtml(inst.website)}</a></p><p><a href="${basePathPrefix}/colleges/${escHtml(citySlug)}">More institutions in ${escHtml(inst.location?.city || '')}</a></p></main>`,
+      bodyHtml: `<main style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"><h1>${escHtml(inst.name)}</h1><p>${escHtml(desc)}</p><p>Address: ${escHtml(inst.location?.address || '')} | Website: <a href="${escHtml(inst.website)}">${escHtml(inst.website)}</a></p><p><a href="${basePathPrefix}/colleges/${escHtml(citySlug)}">More institutions in ${escHtml(inst.location?.city || '')}</a></p></main>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': inst.type === 'school' ? 'School' : 'CollegeOrUniversity',
@@ -318,7 +318,7 @@ async function run() {
       routePath,
       title,
       description: desc,
-      bodyHtml: `<article style="max-width:960px;margin:0 auto;padding:2rem;font-family:system-ui,sans-serif;"><h1>${escHtml(post.title)}</h1><p><em>${escHtml(post.summary)}</em></p>${paragraphsHtml}<p><a href="${basePathPrefix}/institutes">Browse All Colleges &amp; Schools</a> | <a href="${basePathPrefix}/blogs">All Articles</a></p></article>`,
+      bodyHtml: `<article style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"><h1>${escHtml(post.title)}</h1><p><em>${escHtml(post.summary)}</em></p>${paragraphsHtml}<p><a href="${basePathPrefix}/institutes">Browse All Colleges &amp; Schools</a> | <a href="${basePathPrefix}/blogs">All Articles</a></p></article>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',

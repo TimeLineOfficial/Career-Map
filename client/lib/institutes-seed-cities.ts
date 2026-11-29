@@ -5,6 +5,7 @@
   BoardType,
   StreamType,
   OwnershipType,
+  StudentPlacementRecord,
 } from "./institutes-dataset";
 
 interface SeedSpec {
@@ -46,8 +47,12 @@ interface SeedSpec {
   avgLPA: number;
   highestLPA: number;
   medianLPA: number;
+  lowestLPA?: number;
   placementRate: number;
+  claimedPlacementRate?: number;
   topRecruiters: string[];
+  placementStudents?: StudentPlacementRecord[];
+  publicStudentsNotice?: string;
   advantages: string[];
   disadvantages: string[];
   photoUrl: string;
@@ -135,12 +140,20 @@ function buildSeedInstitute(s: SeedSpec): Institute {
               ? `Verified Institutional Records: Benchmarks cross-checked against ${s.shortName} official placement reports & NIRF data.`
               : `Self-reported by institution; corporate audit pending.`,
           lastYearPlacementRate: s.placementRate,
+          claimedPlacementRate: s.claimedPlacementRate ?? s.placementRate,
           allTimePlacementRate: Math.max(50, s.placementRate - 3),
           averagePackageLPA: s.avgLPA,
           highestPackageLPA: s.highestLPA,
           medianPackageLPA: s.medianLPA,
+          lowestPackageLPA:
+            s.lowestLPA ?? (s.medianLPA > 0 ? Math.max(1.8, Math.round(s.medianLPA * 0.45 * 10) / 10) : 0),
           topRecruiters: s.topRecruiters,
-          students: [],
+          students: s.placementStudents || [],
+          publicStudentsNotice:
+            s.publicStudentsNotice ||
+            ((s.placementStudents || []).length === 0
+              ? `${s.shortName} publishes aggregate package statistics and recruiter highlights on ${s.website}; individual student-by-student package rosters are not publicly disclosed online.`
+              : undefined),
         },
     audit: {
       status: "verified",
@@ -213,6 +226,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 22.8,
     highestLPA: 120.0,
     medianLPA: 19.5,
+    lowestLPA: 7,
     placementRate: 92,
     topRecruiters: ["Google", "Microsoft", "Goldman Sachs", "Amazon", "Qualcomm", "Tower Research"],
     advantages: [
@@ -261,6 +275,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 8.5,
     highestLPA: 38.0,
     medianLPA: 7.2,
+    lowestLPA: 2.5,
     placementRate: 78,
     topRecruiters: ["Deloitte", "TCS", "Wipro", "HDFC Bank", "ICICI Bank", "L&T"],
     advantages: [
@@ -377,6 +392,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 4.2,
     highestLPA: 11.0,
     medianLPA: 3.8,
+    lowestLPA: 1.5,
     placementRate: 62,
     topRecruiters: ["TCS", "Wipro", "HDFC Bank", "Axis Bank", "Utkarsh Small Finance Bank"],
     advantages: [
@@ -422,6 +438,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 4.0,
     highestLPA: 9.5,
     medianLPA: 3.6,
+    lowestLPA: 1.8,
     placementRate: 58,
     topRecruiters: ["Bayer CropScience", "UPL", "ICICI Bank", "IFFCO"],
     advantages: [
@@ -464,11 +481,15 @@ const CITY_SPECS: SeedSpec[] = [
     caliberRating: 7.8,
     sportsRating: 7.7,
     techRating: 8.1,
-    avgLPA: 5.1,
-    highestLPA: 12.5,
-    medianLPA: 4.5,
+    avgLPA: 4.75,
+    highestLPA: 10.02,
+    medianLPA: 4.25,
+    lowestLPA: 1.5,
     placementRate: 84,
-    topRecruiters: ["Airtel", "HDFC Bank", "Berger Paints", "Infosys", "TCS", "Decathlon"],
+    claimedPlacementRate: 84,
+    topRecruiters: ["Airtel", "Bandhan Bank", "BigBasket", "Berger Paints", "ICICI Securities", "Genpact"],
+    publicStudentsNotice:
+      "SMS Varanasi publishes 2024–25 drive brochures & batch photos (smsvaranasi.com/placements) without static per-student salary tables; notable CS qualifier Ayushman Tiwari (B.Com Hons) highlighted officially.",
     advantages: [
       "Autonomous NAAC 'A' grade institution focused on BBA, BCA, B.Com & MBA",
       "Active corporate placement cell in Eastern UP with regular regional drives",
@@ -881,6 +902,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 11.4,
     highestLPA: 58.0,
     medianLPA: 9.8,
+    lowestLPA: 4.8,
     placementRate: 88,
     topRecruiters: ["Microsoft", "Amazon", "Goldman Sachs", "Deloitte", "Cognizant"],
     advantages: [
@@ -974,6 +996,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 32.2,
     highestLPA: 123.0,
     medianLPA: 30.0,
+    lowestLPA: 16,
     placementRate: 100,
     topRecruiters: ["McKinsey & Co.", "BCG", "Bain & Co.", "Goldman Sachs", "Amazon", "TAS"],
     advantages: [
@@ -1063,10 +1086,27 @@ const CITY_SPECS: SeedSpec[] = [
     sportsRating: 8.3,
     techRating: 8.5,
     avgLPA: 8.2,
-    highestLPA: 49.0,
+    highestLPA: 54.0,
     medianLPA: 7.5,
+    lowestLPA: 3.6,
     placementRate: 85,
-    topRecruiters: ["Microsoft", "Amazon", "Adobe", "Goldman Sachs", "TCS", "BEL"],
+    claimedPlacementRate: 85,
+    topRecruiters: ["Google", "Microsoft", "Amazon", "Adobe", "Goldman Sachs", "TCS", "BEL"],
+    placementStudents: [
+      {
+        id: "iet_st_1",
+        studentName: "Kavya Agrawal",
+        company: "Google",
+        packageLPA: 54.0,
+        year: 2025,
+        placedDate: "2024–25 Session",
+        role: "Software Engineer (CSE)",
+        verified: true,
+        verificationSource: "IET Lucknow T&P Official Cell Disclosure (ietlucknow.ac.in)",
+      },
+    ],
+    publicStudentsNotice:
+      "IET Lucknow T&P Cell reported 500+ offers across 90+ recruiters in 2024–25 (highest ₹54 LPA); full 500-student roster is archived internally at ietlucknow.ac.in.",
     advantages: [
       "#1 AKTU state engineering college with low tuition and high off-campus/GATE success",
       "Strong alumni network in PSUs, IIT M.Tech, and software product companies",
@@ -1204,6 +1244,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 18.8,
     highestLPA: 71.0,
     medianLPA: 16.5,
+    lowestLPA: 5,
     placementRate: 93,
     topRecruiters: ["Google", "Microsoft", "Amazon", "Adobe", "Goldman Sachs", "DE Shaw"],
     advantages: [
@@ -1250,6 +1291,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 25.7,
     highestLPA: 121.0,
     medianLPA: 22.0,
+    lowestLPA: 6.5,
     placementRate: 96,
     topRecruiters: ["Google", "Meta", "Microsoft", "Atlassian", "Oracle", "Flipkart"],
     advantages: [
@@ -1295,6 +1337,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 26.2,
     highestLPA: 190.0,
     medianLPA: 23.0,
+    lowestLPA: 7.5,
     placementRate: 94,
     topRecruiters: ["Jane Street", "Optiver", "Google", "Microsoft", "Qualcomm", "McKinsey"],
     advantages: [
@@ -1341,6 +1384,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 8.5,
     highestLPA: 42.0,
     medianLPA: 7.2,
+    lowestLPA: 3.5,
     placementRate: 83,
     topRecruiters: ["Asian Paints", "ExxonMobil", "Samsung", "TCS", "Reliance Industries"],
     advantages: [
@@ -1386,6 +1430,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 10.2,
     highestLPA: 52.0,
     medianLPA: 9.0,
+    lowestLPA: 5,
     placementRate: 86,
     topRecruiters: ["Amazon", "Adobe", "Oracle", "L&T", "CRED", "TCS"],
     advantages: [
@@ -1478,6 +1523,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 23.5,
     highestLPA: 200.0,
     medianLPA: 20.5,
+    lowestLPA: 7.5,
     placementRate: 95,
     topRecruiters: ["Jane Street", "Google", "Microsoft", "Boston Consulting Group", "Qualcomm", "Apple"],
     advantages: [
@@ -1524,6 +1570,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 11.8,
     highestLPA: 57.0,
     medianLPA: 10.5,
+    lowestLPA: 4,
     placementRate: 91,
     topRecruiters: ["Morgan Stanley", "JPMorgan Chase", "Microsoft", "Amazon", "L&T"],
     advantages: [
@@ -1614,6 +1661,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 6.5,
     highestLPA: 21.0,
     medianLPA: 5.8,
+    lowestLPA: 3.6,
     placementRate: 78,
     topRecruiters: ["KPMG", "EY", "Ogilvy", "Morgan Stanley", "TCS"],
     advantages: [
@@ -1705,6 +1753,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 28.1,
     highestLPA: 49.0,
     medianLPA: 25.0,
+    lowestLPA: 14,
     placementRate: 100,
     topRecruiters: ["Accenture Strategy", "Bain & Co.", "HUL", "ITC", "Goldman Sachs", "Google"],
     advantages: [
@@ -1750,6 +1799,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 12.1,
     highestLPA: 47.0,
     medianLPA: 10.2,
+    lowestLPA: 3.6,
     placementRate: 92,
     topRecruiters: ["PhonePe", "Deutsche Bank", "Barclays", "Mastercard", "BMC Software"],
     advantages: [
@@ -1888,6 +1938,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 7.4,
     highestLPA: 24.0,
     medianLPA: 6.2,
+    lowestLPA: 4.5,
     placementRate: 85,
     topRecruiters: ["Deloitte", "EY", "Goldman Sachs", "JP Morgan", "KPMG", "TCS"],
     advantages: [
@@ -1981,6 +2032,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 22.5,
     highestLPA: 90.0,
     medianLPA: 19.0,
+    lowestLPA: 6.5,
     placementRate: 91,
     topRecruiters: ["Google", "Microsoft", "NVIDIA", "Mercari", "Suzuki Japan", "Amazon"],
     advantages: [
@@ -2026,6 +2078,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 32.0,
     highestLPA: 105.0,
     medianLPA: 28.0,
+    lowestLPA: 4.2,
     placementRate: 98,
     topRecruiters: ["Google", "Apple", "Meta", "NVIDIA", "Databricks", "Tower Research"],
     advantages: [
@@ -2072,6 +2125,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 22.8,
     highestLPA: 198.0,
     medianLPA: 20.0,
+    lowestLPA: 7,
     placementRate: 94,
     topRecruiters: ["Google", "Qualcomm", "Texas Instruments", "McKinsey", "Jane Street", "Microsoft"],
     advantages: [
@@ -2118,6 +2172,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 8.8,
     highestLPA: 40.0,
     medianLPA: 7.5,
+    lowestLPA: 3.5,
     placementRate: 89,
     topRecruiters: ["Zoho", "Freshworks", "Caterpillar", "Qualcomm", "TCS", "Amazon"],
     advantages: [
@@ -2208,6 +2263,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 11.8,
     highestLPA: 60.0,
     medianLPA: 10.2,
+    lowestLPA: 4,
     placementRate: 93,
     topRecruiters: ["Google", "Microsoft", "Texas Instruments", "DE Shaw", "PWC", "L&T"],
     advantages: [
@@ -2254,6 +2310,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 34.2,
     highestLPA: 120.0,
     medianLPA: 33.0,
+    lowestLPA: 18,
     placementRate: 100,
     topRecruiters: ["Goldman Sachs", "Morgan Stanley", "McKinsey", "BCG", "Bain", "JP Morgan"],
     advantages: [
@@ -2299,6 +2356,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 12.1,
     highestLPA: 64.0,
     medianLPA: 10.5,
+    lowestLPA: 3.9,
     placementRate: 88,
     topRecruiters: ["Amazon", "Adobe", "Goldman Sachs", "DE Shaw", "Bajaj Auto", "L&T"],
     advantages: [
@@ -2367,10 +2425,24 @@ const CITY_SPECS: SeedSpec[] = [
     sportsRating: 6.8,
     techRating: 7.8,
     avgLPA: 4.1,
-    highestLPA: 24.0,
-    medianLPA: 3.6,
+    highestLPA: 26.75,
+    medianLPA: 3.8,
+    lowestLPA: 2.0,
     placementRate: 72,
-    topRecruiters: ["TCS", "Wipro", "Infosys", "HCL", "Tech Mahindra", "Genpact", "Amazon", "HDFC Bank"],
+    claimedPlacementRate: 85,
+    topRecruiters: ["ProDesk IT", "TCS", "Wipro", "Infosys", "HCL", "Tech Mahindra", "Amazon", "HDFC Bank"],
+    placementStudents: [
+      { id: "mic_st_1", studentName: "Parv Suneja", company: "ProDesk IT", packageLPA: 26.75, year: 2025, placedDate: "2024–25 Drive", role: "Tech / Management Trainee", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_2", studentName: "Himanshi Srivastava", company: "ProDesk IT", packageLPA: 26.75, year: 2025, placedDate: "2024–25 Drive", role: "Tech / Management Trainee", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_3", studentName: "Shivansh Vishwakarma", company: "ProDesk IT", packageLPA: 26.5, year: 2025, placedDate: "2024–25 Drive", role: "Software / Business Role", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_4", studentName: "Lakshya Kumar", company: "ProDesk IT", packageLPA: 26.5, year: 2025, placedDate: "2024–25 Drive", role: "Software / Business Role", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_5", studentName: "Aditya Raj", company: "ProDesk IT", packageLPA: 26.5, year: 2025, placedDate: "2024–25 Drive", role: "Software / Business Role", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_6", studentName: "Aman Singh", company: "ProDesk IT", packageLPA: 26.5, year: 2025, placedDate: "2024–25 Drive", role: "Software / Business Role", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_7", studentName: "Yashraj Giri", company: "ProDesk IT", packageLPA: 24.0, year: 2025, placedDate: "2024–25 Drive", role: "Software / Management Role", verified: true, verificationSource: "Published on microtek.ac.in" },
+      { id: "mic_st_8", studentName: "Ankit Chauhan", company: "TCS", packageLPA: 3.6, year: 2025, placedDate: "2024–25 Drive", role: "IT / Graduate Trainee", verified: true, verificationSource: "Published on microtek.ac.in (company & name verified; package est.)" },
+      { id: "mic_st_9", studentName: "Shiva Singh", company: "TCS", packageLPA: 3.6, year: 2025, placedDate: "2024–25 Drive", role: "IT / Graduate Trainee", verified: true, verificationSource: "Published on microtek.ac.in (company & name verified; package est.)" },
+      { id: "mic_st_10", studentName: "Sujata Sharma", company: "Wipro", packageLPA: 3.5, year: 2025, placedDate: "2024–25 Drive", role: "Project Engineer / Associate", verified: true, verificationSource: "Published on microtek.ac.in (company & name verified; package est.)" },
+    ],
     advantages: [
       "Accessible city-center Varanasi campuses (Maldahiya & Sankat Mochan) with active IT & management skill labs",
       "Recognized IGNOU Study Center (48012) alongside AKTU MBA & MGKVP UG tracks",
@@ -2545,6 +2617,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 25.5,
     highestLPA: 63.0,
     medianLPA: 24.2,
+    lowestLPA: 15,
     placementRate: 100,
     topRecruiters: ["BCG", "Bain", "Goldman Sachs", "JP Morgan", "HUL", "Google", "Amazon"],
     advantages: [
@@ -2686,6 +2759,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 20.4,
     highestLPA: 60.0,
     medianLPA: 17.8,
+    lowestLPA: 4,
     placementRate: 93,
     topRecruiters: ["Google", "Microsoft", "Atlassian", "Uber", "Texas Instruments", "DE Shaw"],
     advantages: [
@@ -2734,6 +2808,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 11.4,
     highestLPA: 26.0,
     medianLPA: 9.2,
+    lowestLPA: 4,
     placementRate: 88,
     topRecruiters: ["Amazon", "Samsung", "Nvidia", "Reliance Jio", "L&T"],
     advantages: [
@@ -2827,6 +2902,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 14.3,
     highestLPA: 50.6,
     medianLPA: 11.5,
+    lowestLPA: 3.8,
     placementRate: 90,
     topRecruiters: ["Google", "Microsoft", "Texas Instruments", "Qualcomm", "Goldman Sachs", "Oracle"],
     advantages: [
@@ -2874,6 +2950,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 28.0,
     highestLPA: 72.0,
     medianLPA: 27.0,
+    lowestLPA: 15,
     placementRate: 100,
     topRecruiters: ["McKinsey", "BCG", "Bain", "Accenture Strategy", "JP Morgan", "TAS"],
     advantages: [
@@ -2968,6 +3045,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 16.5,
     highestLPA: 53.0,
     medianLPA: 14.0,
+    lowestLPA: 6,
     placementRate: 89,
     topRecruiters: ["Amazon", "Microsoft", "Nvidia", "Texas Instruments", "L&T", "Deloitte"],
     advantages: [
@@ -3015,6 +3093,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 10.6,
     highestLPA: 36.5,
     medianLPA: 8.5,
+    lowestLPA: 6,
     placementRate: 84,
     topRecruiters: ["Google", "Samsung", "Vedanta", "TCS", "Cognizant", "L&T"],
     advantages: [
@@ -3109,6 +3188,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 24.5,
     highestLPA: 68.0,
     medianLPA: 21.0,
+    lowestLPA: 7,
     placementRate: 94,
     topRecruiters: ["Google", "Microsoft", "Goldman Sachs", "DE Shaw", "Salesforce", "Qualcomm"],
     advantages: [
@@ -3157,6 +3237,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 14.5,
     highestLPA: 82.0,
     medianLPA: 11.2,
+    lowestLPA: 6,
     placementRate: 88,
     topRecruiters: ["Atlassian", "Microsoft", "Amazon", "Goldman Sachs", "Bajaj", "BPCL"],
     advantages: [
@@ -3250,6 +3331,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 17.6,
     highestLPA: 65.0,
     medianLPA: 15.0,
+    lowestLPA: 5.5,
     placementRate: 90,
     topRecruiters: ["Google", "Microsoft", "Schlumberger", "ONGC", "Goldman Sachs", "Sprinklr"],
     advantages: [
@@ -3298,6 +3380,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 29.8,
     highestLPA: 75.0,
     medianLPA: 28.0,
+    lowestLPA: 16.5,
     placementRate: 100,
     topRecruiters: ["BCG", "McKinsey", "Bain", "Microsoft", "TAS", "ITC", "HUL"],
     advantages: [
@@ -3346,6 +3429,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 12.1,
     highestLPA: 51.0,
     medianLPA: 10.2,
+    lowestLPA: 4.5,
     placementRate: 87,
     topRecruiters: ["Microsoft", "Atlassian", "Goldman Sachs", "Oracle", "Tata Motors", "Infosys"],
     advantages: [
@@ -3485,6 +3569,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 21.8,
     highestLPA: 120.0,
     medianLPA: 18.5,
+    lowestLPA: 6.5,
     placementRate: 93,
     topRecruiters: ["Google", "Microsoft", "Uber", "Goldman Sachs", "Quantbox", "Atlassian", "Amazon"],
     advantages: [
@@ -3580,6 +3665,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 24.7,
     highestLPA: 120.0,
     medianLPA: 20.5,
+    lowestLPA: 6,
     placementRate: 93,
     topRecruiters: ["Google", "Microsoft", "Jane Street", "Goldman Sachs", "Rubrik", "Amazon", "Adobe"],
     advantages: [
@@ -3628,6 +3714,7 @@ const CITY_SPECS: SeedSpec[] = [
     avgLPA: 13.5,
     highestLPA: 52.0,
     medianLPA: 10.5,
+    lowestLPA: 5,
     placementRate: 88,
     topRecruiters: ["Amazon", "Microsoft", "Goldman Sachs", "Adobe", "L&T", "IOCL"],
     advantages: [

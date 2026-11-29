@@ -50,6 +50,7 @@ import {
   RotateCcw,
   Award,
   BookOpen,
+  X,
 } from "lucide-react";
 
 // Expanded Pan-India and International Cities (Indian first by default)
@@ -148,7 +149,24 @@ export default function InstitutesDirectory() {
   const [auditOnly, setAuditOnly] = useState<boolean>(false);
   const [maxFee, setMaxFee] = useState<number>(0);
   const [sortBy, setSortBy] = useState<"rank" | "fee_low" | "placement" | "rating">("rank");
-  const [visibleCount, setVisibleCount] = useState<number>(18);
+  const getBaseVisibleCount = () =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? 9 : 12;
+  const [baseVisibleCount, setBaseVisibleCount] = useState<number>(getBaseVisibleCount);
+  const [visibleCount, setVisibleCount] = useState<number>(getBaseVisibleCount);
+
+  useEffect(() => {
+    const onResize = () => {
+      const nextBase = getBaseVisibleCount();
+      setBaseVisibleCount((prevBase) => {
+        if (prevBase !== nextBase) {
+          setVisibleCount((prevVisible) => (prevVisible <= prevBase ? nextBase : prevVisible));
+        }
+        return nextBase;
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // Comparison State (Array of selected institute IDs)
   const [comparedInstitutes, setComparedInstitutes] = useState<string[]>([]);
@@ -179,17 +197,18 @@ export default function InstitutesDirectory() {
     }
   }, [citySlug, routeInstituteId, allInstitutes]);
 
-  // Student Score & Guidance Calculator State (from Audio 1)
+  // Student Score & Guidance Calculator State (blank/unselected by default until user enters)
   const [showCalculator, setShowCalculator] = useState(false);
-  const [currentClassInput, setCurrentClassInput] = useState<"class_8" | "class_10" | "class_12">("class_8");
-  const [mathScore, setMathScore] = useState<number>(85);
-  const [scienceScore, setScienceScore] = useState<number>(82);
-  const [englishScore, setEnglishScore] = useState<number>(78);
-  const [socialScore, setSocialScore] = useState<number>(75);
-  const [techInterest, setTechInterest] = useState<boolean>(true);
+  const [currentClassInput, setCurrentClassInput] = useState<"" | "class_8" | "class_10" | "class_12">("");
+  const [mathScore, setMathScore] = useState<string>("");
+  const [scienceScore, setScienceScore] = useState<string>("");
+  const [englishScore, setEnglishScore] = useState<string>("");
+  const [socialScore, setSocialScore] = useState<string>("");
+  const [techInterest, setTechInterest] = useState<boolean>(false);
   const [sportsInterest, setSportsInterest] = useState<boolean>(false);
   const [businessInterest, setBusinessInterest] = useState<boolean>(false);
   const [medicalInterest, setMedicalInterest] = useState<boolean>(false);
+  const [analyzerError, setAnalyzerError] = useState<string>("");
   const [calculatorResult, setCalculatorResult] = useState<StudentRecommendation | null>(null);
 
   // Toggle multi-select city
@@ -257,12 +276,21 @@ export default function InstitutesDirectory() {
   };
 
   const handleRunAnalysis = () => {
+    if (!currentClassInput) {
+      setAnalyzerError("Please select your Current Stage (Class 8th, 10th, or 12th).");
+      return;
+    }
+    if (!mathScore.trim() || !scienceScore.trim() || !englishScore.trim() || !socialScore.trim()) {
+      setAnalyzerError("Please enter your subject percentages (enter 0 if not applicable).");
+      return;
+    }
+    setAnalyzerError("");
     const res = analyzeStudentMarksAndPreferences({
       currentClass: currentClassInput,
-      mathScore,
-      scienceScore,
-      englishScore,
-      socialScore,
+      mathScore: Math.max(0, Math.min(100, Number(mathScore) || 0)),
+      scienceScore: Math.max(0, Math.min(100, Number(scienceScore) || 0)),
+      englishScore: Math.max(0, Math.min(100, Number(englishScore) || 0)),
+      socialScore: Math.max(0, Math.min(100, Number(socialScore) || 0)),
       techInterest,
       sportsInterest,
       businessInterest,
@@ -367,6 +395,7 @@ export default function InstitutesDirectory() {
                     onChange={(e) => setCurrentClassInput(e.target.value as any)}
                     className="w-full mt-0.5 px-2 py-1 border rounded bg-background text-[11px] font-medium h-7"
                   >
+                    <option value="">-- Select Stage --</option>
                     <option value="class_8">Class 8th</option>
                     <option value="class_10">Class 10th</option>
                     <option value="class_12">Class 12th</option>
@@ -379,8 +408,9 @@ export default function InstitutesDirectory() {
                     type="number"
                     min={0}
                     max={100}
+                    placeholder="e.g. 85"
                     value={mathScore}
-                    onChange={(e) => setMathScore(Number(e.target.value))}
+                    onChange={(e) => setMathScore(e.target.value)}
                     className="mt-0.5 h-7 text-[11px] px-2"
                   />
                 </div>
@@ -391,8 +421,9 @@ export default function InstitutesDirectory() {
                     type="number"
                     min={0}
                     max={100}
+                    placeholder="e.g. 82"
                     value={scienceScore}
-                    onChange={(e) => setScienceScore(Number(e.target.value))}
+                    onChange={(e) => setScienceScore(e.target.value)}
                     className="mt-0.5 h-7 text-[11px] px-2"
                   />
                 </div>
@@ -403,8 +434,9 @@ export default function InstitutesDirectory() {
                     type="number"
                     min={0}
                     max={100}
+                    placeholder="e.g. 78"
                     value={englishScore}
-                    onChange={(e) => setEnglishScore(Number(e.target.value))}
+                    onChange={(e) => setEnglishScore(e.target.value)}
                     className="mt-0.5 h-7 text-[11px] px-2"
                   />
                 </div>
@@ -415,12 +447,17 @@ export default function InstitutesDirectory() {
                     type="number"
                     min={0}
                     max={100}
+                    placeholder="e.g. 75"
                     value={socialScore}
-                    onChange={(e) => setSocialScore(Number(e.target.value))}
+                    onChange={(e) => setSocialScore(e.target.value)}
                     className="mt-0.5 h-7 text-[11px] px-2"
                   />
                 </div>
               </div>
+
+              {analyzerError && (
+                <p className="text-[11px] text-red-600 dark:text-red-400 font-medium">{analyzerError}</p>
+              )}
 
               {/* Interests toggles - compact row */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -521,13 +558,24 @@ export default function InstitutesDirectory() {
           <div className="flex flex-col lg:flex-row items-center gap-3">
             {/* Dynamic Search Input */}
             <div className="relative flex-1 w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder={`Search ${allInstitutes.length}+ schools & colleges by name, city, courses, or board (e.g. IIT, DPS, UP Board, Pune)...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 text-xs h-10 w-full"
+                className="pl-10 pr-8 text-xs h-10 w-full"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             {/* Category Filter */}
@@ -805,10 +853,12 @@ export default function InstitutesDirectory() {
                           ) : (
                             <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0" />
                           )}
-                          <span>{isPlacementVerified ? "VERIFIED PLACEMENT" : "UNVERIFIED PLACEMENT"}</span>
+                          <span>
+                            {isPlacementVerified ? "VERIFIED PLACEMENT" : "UNVERIFIED CLAIM"} ({inst.placement.claimedPlacementRate ?? inst.placement.lastYearPlacementRate}%)
+                          </span>
                         </div>
                         <span className="text-[10px] font-semibold">
-                          Avg: ₹{inst.placement.averagePackageLPA} LPA
+                          Avg: ₹{inst.placement.averagePackageLPA}L
                         </span>
                       </div>
                     ) : (
@@ -940,17 +990,32 @@ export default function InstitutesDirectory() {
           })}
         </div>
 
-        {/* Load More Button */}
-        {filteredInstitutes.length > visibleCount && (
-          <div className="text-center pt-8">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setVisibleCount((prev) => prev + 30)}
-              className="text-xs px-8"
-            >
-              Load More Institutions ({filteredInstitutes.length - visibleCount} remaining — shows +30)
-            </Button>
+        {/* Expand / Contract Controls (9 on Phone, 12 on Tablet/Laptop) */}
+        {(filteredInstitutes.length > visibleCount || visibleCount > baseVisibleCount) && (
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-8">
+            {filteredInstitutes.length > visibleCount && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setVisibleCount((prev) => prev + baseVisibleCount * 2)}
+                className="text-xs px-6"
+              >
+                Load More ({filteredInstitutes.length - visibleCount} remaining)
+              </Button>
+            )}
+            {visibleCount > baseVisibleCount && (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => {
+                  setVisibleCount(baseVisibleCount);
+                  window.scrollTo({ top: 220, behavior: "smooth" });
+                }}
+                className="text-xs px-6 font-semibold"
+              >
+                Show Less / Contract (Show {baseVisibleCount})
+              </Button>
+            )}
           </div>
         )}
       </section>

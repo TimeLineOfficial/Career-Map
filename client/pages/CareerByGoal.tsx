@@ -194,13 +194,79 @@ const careerGoals = [
   {
     id: "chef_culinary",
     title: "Chef / Culinary Expert",
-    description: "Food industry, restaurant management, culinary arts",
+    description: "Food industry, hotel management, culinary arts",
     icon: "👨‍🍳",
     trending: false,
     avgSalary: "₹3-30 LPA",
     duration: "2-5 years",
     difficulty: "Medium",
     demand: "Medium",
+  },
+  {
+    id: "cybersecurity_architect",
+    title: "Cybersecurity & Cloud Expert",
+    description: "Ethical hacking, cloud security, DevSecOps",
+    icon: "🛡️",
+    trending: true,
+    avgSalary: "₹9-55 LPA",
+    duration: "3-5 years",
+    difficulty: "High",
+    demand: "Very High",
+  },
+  {
+    id: "defense_officer",
+    title: "Defense & Police Officer (NDA/IPS)",
+    description: "Indian Army, Navy, Air Force, CAPF, State Police",
+    icon: "🎖️",
+    trending: true,
+    avgSalary: "₹7-28 LPA",
+    duration: "3-5 years",
+    difficulty: "Very High",
+    demand: "High",
+  },
+  {
+    id: "chartered_accountant",
+    title: "Chartered Accountant (CA) / CPA",
+    description: "Auditing, corporate tax, advisory & compliance",
+    icon: "🧾",
+    trending: false,
+    avgSalary: "₹8-60 LPA",
+    duration: "4.5-6 years",
+    difficulty: "Very High",
+    demand: "High",
+  },
+  {
+    id: "ux_product_designer",
+    title: "UI/UX & Product Designer",
+    description: "Figma product systems, B.Des, HCI research",
+    icon: "🎯",
+    trending: true,
+    avgSalary: "₹7-40 LPA",
+    duration: "3-4 years",
+    difficulty: "Medium",
+    demand: "Very High",
+  },
+  {
+    id: "digital_marketing_media",
+    title: "Digital Marketing & Growth Strategist",
+    description: "SEO, performance ads, brand analytics & PR",
+    icon: "📱",
+    trending: true,
+    avgSalary: "₹5-35 LPA",
+    duration: "1-3 years",
+    difficulty: "Medium",
+    demand: "High",
+  },
+  {
+    id: "biotech_pharma",
+    title: "Biotechnology & Pharma Scientist",
+    description: "Genomics, clinical R&D, drug development",
+    icon: "🧬",
+    trending: false,
+    avgSalary: "₹6-32 LPA",
+    duration: "4-7 years",
+    difficulty: "High",
+    demand: "High",
   },
 ];
 
@@ -657,7 +723,7 @@ export default function CareerByGoal() {
     const currentIndex = visibleSteps.indexOf(currentStep);
 
     return (
-      <div className="flex items-center justify-center mb-8 space-x-2 overflow-x-auto pb-2">
+      <div className="flex items-center justify-center mb-4 sm:mb-6 gap-1 sm:gap-2 overflow-x-auto pb-1">
         {visibleSteps.map((step, index) => {
           const isActive = currentStep === step;
           const isCompleted = currentIndex > index;
@@ -675,7 +741,7 @@ export default function CareerByGoal() {
           return (
             <React.Fragment key={step}>
               <div
-                className={`flex flex-col items-center select-none ${
+                className={`flex flex-col items-center select-none shrink-0 ${
                   canClick ? "cursor-pointer group" : "cursor-not-allowed opacity-60"
                 }`}
                 onClick={() => {
@@ -687,10 +753,10 @@ export default function CareerByGoal() {
               >
                 <div
                   className={`
-                    w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all
+                    w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm transition-all
                     ${
                       isActive
-                        ? "bg-blue-600 text-white scale-110 shadow-lg ring-2 ring-blue-400"
+                        ? "bg-blue-600 text-white scale-105 shadow-md ring-2 ring-blue-400"
                         : isCompleted
                           ? "bg-green-600 text-white group-hover:scale-105"
                           : "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 group-hover:bg-gray-300"
@@ -699,9 +765,9 @@ export default function CareerByGoal() {
                 >
                   {isCompleted ? "✓" : index + 1}
                 </div>
-                <span className={`text-xs mt-1 transition-colors ${
-                  isActive 
-                    ? "font-semibold text-blue-600 dark:text-blue-400" 
+                <span className={`text-[10px] sm:text-xs mt-1 transition-colors ${
+                  isActive
+                    ? "font-semibold text-blue-600 dark:text-blue-400"
                     : isCompleted
                       ? "text-gray-700 dark:text-gray-300 group-hover:text-blue-600"
                       : "text-gray-500 dark:text-gray-400"
@@ -710,7 +776,7 @@ export default function CareerByGoal() {
                 </span>
               </div>
               {index < visibleSteps.length - 1 && (
-                <ArrowRight className={`w-4 h-4 mt-2 ${
+                <ArrowRight className={`w-3 h-3 sm:w-4 sm:h-4 mt-1 shrink-0 ${
                   isCompleted ? "text-green-600" : "text-gray-400"
                 }`} />
               )}
@@ -722,90 +788,47 @@ export default function CareerByGoal() {
   };
 
   const renderGoalSelection = () => (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+        <h2 className="text-lg sm:text-2xl font-bold mb-1 text-gray-900 dark:text-gray-100">
           What's your career goal?
         </h2>
-        <p className="text-gray-600 dark:text-gray-300">
-          Select your dream career and we'll create a personalized roadmap to
-          achieve it
+        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+          Tap a career goal ({careerGoals.length} professions) to get your personalized roadmap
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
         {careerGoals.map((goal) => (
           <Card
             key={goal.id}
-            className="career-option-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-blue-500 group relative"
+            className="career-option-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-blue-500 group relative flex flex-col justify-between"
             onClick={() => handleGoalSelect(goal.id)}
           >
-            <CardContent className="p-6">
+            <CardContent className="p-2.5 sm:p-5 flex-1 flex flex-col justify-between">
               <div className="text-center">
                 {goal.trending && (
-                  <Badge className="absolute top-2 right-2 text-xs bg-red-500">
-                    🔥 Trending
+                  <Badge className="hidden sm:inline-flex absolute top-2 right-2 text-[10px] bg-red-500 px-1.5 py-0">
+                    🔥 Hot
                   </Badge>
                 )}
 
-                <div className="text-4xl mb-3">{goal.icon}</div>
-                <h3 className="font-semibold text-lg mb-2 text-gray-900 dark:text-gray-100">
+                <div className="text-2xl sm:text-4xl mb-1.5 sm:mb-3">{goal.icon}</div>
+                <h3 className="font-bold text-xs sm:text-base mb-1 text-gray-900 dark:text-gray-100 leading-snug line-clamp-2">
                   {goal.title}
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-300 mb-2 sm:mb-3 line-clamp-2">
                   {goal.description}
                 </p>
 
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Salary:
-                    </span>
-                    <span className="font-medium text-green-600">
-                      {goal.avgSalary}
-                    </span>
+                <div className="space-y-1 text-[10px] sm:text-xs border-t pt-1.5 sm:pt-2">
+                  <div className="flex justify-between gap-1">
+                    <span className="text-gray-500 dark:text-gray-400">Pkg:</span>
+                    <span className="font-semibold text-green-600 truncate">{goal.avgSalary}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Duration:
-                    </span>
-                    <span className="font-medium text-blue-600">
-                      {goal.duration}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Difficulty:
-                    </span>
-                    <span
-                      className={`font-medium ${
-                        goal.difficulty === "High" ||
-                        goal.difficulty === "Very High"
-                          ? "text-red-600"
-                          : goal.difficulty === "Medium-High" ||
-                              goal.difficulty === "Medium"
-                            ? "text-yellow-600"
-                            : "text-green-600"
-                      }`}
-                    >
-                      {goal.difficulty}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Demand:
-                    </span>
-                    <span
-                      className={`font-medium ${
-                        goal.demand === "Very High"
-                          ? "text-green-600"
-                          : goal.demand === "High"
-                            ? "text-blue-600"
-                            : "text-yellow-600"
-                      }`}
-                    >
-                      {goal.demand}
-                    </span>
+                  <div className="flex justify-between gap-1">
+                    <span className="text-gray-500 dark:text-gray-400">Time:</span>
+                    <span className="font-medium text-blue-600 truncate">{goal.duration}</span>
                   </div>
                 </div>
               </div>
@@ -820,60 +843,53 @@ export default function CareerByGoal() {
     const selectedGoal = careerGoals.find((g) => g.id === selectedOptions.goal);
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg sm:text-2xl font-bold mb-1 text-gray-900 dark:text-gray-100">
             What's your current education level?
           </h2>
-          <p className="text-gray-600 dark:text-gray-300">
-            Selected Goal:{" "}
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+            Goal:{" "}
             <span className="font-semibold text-blue-600">
               {selectedGoal?.title}
             </span>
           </p>
-          <p className="text-gray-600 dark:text-gray-300">
-            We'll tailor the roadmap based on your current stage
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {educationStages.map((stage) => (
             <Card
               key={stage.id}
               className="career-option-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-blue-500 group"
               onClick={() => handleStageSelect(stage.id)}
             >
-              <CardContent className="p-6 text-center">
-                <div className="mb-4">
-                  <GraduationCap className="w-12 h-12 mx-auto text-blue-600 group-hover:text-blue-700" />
+              <CardContent className="p-3 sm:p-5 text-center">
+                <div className="mb-2 sm:mb-3">
+                  <GraduationCap className="w-7 h-7 sm:w-10 sm:h-10 mx-auto text-blue-600 group-hover:text-blue-700" />
                 </div>
-                <h3 className="font-semibold text-lg mb-2 text-gray-900 dark:text-gray-100">
+                <h3 className="font-bold text-xs sm:text-base mb-1 text-gray-900 dark:text-gray-100 leading-snug">
                   {stage.label}
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  {stage.id === "class_10_below" &&
-                    "Foundation level guidance for future planning"}
-                  {stage.id === "class_11_12" &&
-                    "Stream selection for higher education"}
-                  {stage.id === "undergraduate" &&
-                    "Course and specialization guidance"}
-                  {stage.id === "postgraduate" &&
-                    "Advanced degree and research options"}
-                  {stage.id === "phd" && "Research and academic career paths"}
-                  {stage.id === "working_professional" &&
-                    "Career switch and upskilling options"}
+                <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-300 line-clamp-2">
+                  {stage.id === "class_10_below" && "Foundation planning"}
+                  {stage.id === "class_11_12" && "Stream guidance"}
+                  {stage.id === "undergraduate" && "Degree & specialization"}
+                  {stage.id === "postgraduate" && "Master's & R&D"}
+                  {stage.id === "phd" && "Research & academic"}
+                  {stage.id === "working_professional" && "Career switch & upskilling"}
                 </p>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <Button variant="outline" onClick={() => setCurrentStep("goal")} className="gap-1.5">
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Button size="sm" variant="outline" onClick={() => setCurrentStep("goal")} className="text-xs gap-1">
             ← Back to Goals
           </Button>
           {selectedOptions.stage && (
             <Button
+              size="sm"
               onClick={() => {
                 if (selectedOptions.stage === "class_10_below") {
                   setCurrentStep("personalization");
@@ -881,7 +897,7 @@ export default function CareerByGoal() {
                   setCurrentStep("stream");
                 }
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1"
             >
               Next Step →
             </Button>
@@ -896,37 +912,31 @@ export default function CareerByGoal() {
     const selectedGoal = careerGoals.find((g) => g.id === selectedOptions.goal);
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg sm:text-2xl font-bold mb-1 text-gray-900 dark:text-gray-100">
             {selectedOptions.stage === "working_professional"
-              ? "What's your current industry/domain?"
-              : "Choose your stream/field"}
+              ? "Your current industry / domain?"
+              : "Choose your stream / field"}
           </h2>
-          <p className="text-gray-600 dark:text-gray-300">
-            Goal:{" "}
-            <span className="font-semibold text-blue-600">
-              {selectedGoal?.title}
-            </span>{" "}
-            | Stage:{" "}
-            <span className="font-semibold text-green-600">
-              {selectedOptions.stage.replace("_", " ")}
-            </span>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+            Goal: <span className="font-semibold text-blue-600">{selectedGoal?.title}</span> | Stage:{" "}
+            <span className="font-semibold text-green-600">{selectedOptions.stage.replace("_", " ")}</span>
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {streams.map((stream) => (
             <Card
               key={stream}
               className="career-option-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-blue-500 group"
               onClick={() => handleStreamSelect(stream)}
             >
-              <CardContent className="p-6 text-center">
-                <div className="mb-4">
-                  <Target className="w-12 h-12 mx-auto text-green-600 group-hover:text-green-700" />
+              <CardContent className="p-3 sm:p-5 text-center">
+                <div className="mb-2">
+                  <Target className="w-7 h-7 sm:w-10 sm:h-10 mx-auto text-green-600 group-hover:text-green-700" />
                 </div>
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">
+                <h3 className="font-semibold text-xs sm:text-base text-gray-900 dark:text-gray-100 leading-snug">
                   {stream}
                 </h3>
               </CardContent>
@@ -934,12 +944,13 @@ export default function CareerByGoal() {
           ))}
         </div>
 
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <Button variant="outline" onClick={() => setCurrentStep("stage")} className="gap-1.5">
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Button size="sm" variant="outline" onClick={() => setCurrentStep("stage")} className="text-xs gap-1">
             ← Back to Level
           </Button>
           {selectedOptions.stream && (
             <Button
+              size="sm"
               onClick={() => {
                 if (selectedOptions.stage === "class_11_12" || selectedOptions.stage === "working_professional") {
                   setCurrentStep("personalization");
@@ -947,7 +958,7 @@ export default function CareerByGoal() {
                   setCurrentStep("course");
                 }
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1"
             >
               Next Step →
             </Button>
@@ -962,35 +973,29 @@ export default function CareerByGoal() {
     const selectedGoal = careerGoals.find((g) => g.id === selectedOptions.goal);
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
-            Select your specific course/specialization
+          <h2 className="text-lg sm:text-2xl font-bold mb-1 text-gray-900 dark:text-gray-100">
+            Select your course / specialization
           </h2>
-          <p className="text-gray-600 dark:text-gray-300">
-            Goal:{" "}
-            <span className="font-semibold text-blue-600">
-              {selectedGoal?.title}
-            </span>{" "}
-            | Stream:{" "}
-            <span className="font-semibold text-green-600">
-              {selectedOptions.stream}
-            </span>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+            Goal: <span className="font-semibold text-blue-600">{selectedGoal?.title}</span> | Stream:{" "}
+            <span className="font-semibold text-green-600">{selectedOptions.stream}</span>
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {courses.map((course) => (
             <Card
               key={course}
               className="career-option-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-blue-500 group"
               onClick={() => handleCourseSelect(course)}
             >
-              <CardContent className="p-6 text-center">
-                <div className="mb-4">
-                  <Users className="w-12 h-12 mx-auto text-purple-600 group-hover:text-purple-700" />
+              <CardContent className="p-3 sm:p-5 text-center">
+                <div className="mb-2">
+                  <Users className="w-7 h-7 sm:w-10 sm:h-10 mx-auto text-purple-600 group-hover:text-purple-700" />
                 </div>
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">
+                <h3 className="font-semibold text-xs sm:text-base text-gray-900 dark:text-gray-100 leading-snug">
                   {course}
                 </h3>
               </CardContent>
@@ -998,14 +1003,15 @@ export default function CareerByGoal() {
           ))}
         </div>
 
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <Button variant="outline" onClick={() => setCurrentStep("stream")} className="gap-1.5">
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Button size="sm" variant="outline" onClick={() => setCurrentStep("stream")} className="text-xs gap-1">
             ← Back to Stream
           </Button>
           {selectedOptions.course && (
             <Button
+              size="sm"
               onClick={() => setCurrentStep("personalization")}
-              className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1"
             >
               Next: Details →
             </Button>
@@ -1658,14 +1664,14 @@ export default function CareerByGoal() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="container mx-auto px-4 max-w-6xl">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-4 sm:py-8">
+      <div className="container mx-auto px-3 sm:px-4 max-w-6xl">
+        <div className="text-center mb-4 sm:mb-8">
+          <h1 className="text-xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-1.5 sm:mb-3">
             {getText("career_by_goal_title", currentLanguage) ||
               "Career by Goal"}
           </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-300">
+          <p className="text-xs sm:text-lg text-gray-600 dark:text-gray-300">
             {getText("career_by_goal_subtitle", currentLanguage) ||
               "Set your career goal and get a personalized roadmap to achieve it"}
           </p>
@@ -1673,7 +1679,7 @@ export default function CareerByGoal() {
 
         <StepIndicator />
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-3.5 sm:p-8">
           {currentStep === "goal" && renderGoalSelection()}
           {currentStep === "stage" && renderStageSelection()}
           {currentStep === "stream" && renderStreamSelection()}
