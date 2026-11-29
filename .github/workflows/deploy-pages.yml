@@ -32,12 +32,14 @@ jobs:
 
       - name: Build client application
         env:
+          VITE_BASE_PATH: "/Career-Map/"
+          SITE_ORIGIN: "https://timelineofficial.github.io/Career-Map"
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build:client
 
-      - name: Create 404 fallback for SPA routing
-        run: cp dist/spa/index.html dist/spa/404.html
+      - name: Verify 404 fallback for SPA routing
+        run: test -f dist/spa/404.html || cp dist/spa/index.html dist/spa/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

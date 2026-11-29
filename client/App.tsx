@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { initializeCareerMapData } from "@/lib/data-service";
 import { initializePerformanceOptimizations } from "@/lib/performance-utils";
 import { installPageUnloadSessionClearer, enableDevtoolsDeterrent } from "@/lib/security-service";
@@ -22,7 +22,23 @@ import CommunityBlogs from "./pages/CommunityBlogs";
 
 const queryClient = new QueryClient();
 
+function LegacyHashRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (window.location.hash && window.location.hash.startsWith("#/")) {
+      const target = window.location.hash.slice(1);
+      navigate(target, { replace: true });
+    }
+  }, [navigate]);
+  return null;
+}
+
 export default function App() {
+  const basename =
+    typeof window !== "undefined" && window.location.pathname.startsWith("/Career-Map")
+      ? "/Career-Map"
+      : "/";
+
   useEffect(() => {
     // Initialize CareerMap data on app startup
     initializeCareerMapData();
@@ -40,13 +56,18 @@ export default function App() {
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <Router>
+        <Router basename={basename}>
+          <LegacyHashRedirect />
           <Layout>
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/institutes" element={<InstitutesDirectory />} />
+              <Route path="/institutes/:citySlug" element={<InstitutesDirectory />} />
               <Route path="/schools" element={<InstitutesDirectory />} />
+              <Route path="/schools/:citySlug" element={<InstitutesDirectory />} />
               <Route path="/colleges" element={<InstitutesDirectory />} />
+              <Route path="/colleges/:citySlug" element={<InstitutesDirectory />} />
+              <Route path="/institute/:id" element={<InstitutesDirectory />} />
               <Route path="/compare" element={<InstituteCompare />} />
               <Route path="/jobs" element={<JobsLanding />} />
 
@@ -58,6 +79,7 @@ export default function App() {
 
               {/* Community & Student Articles */}
               <Route path="/blogs" element={<CommunityBlogs />} />
+              <Route path="/blogs/:slug" element={<CommunityBlogs />} />
               <Route path="/community" element={<Navigate to="/blogs" replace />} />
 
               {/* Clean redirects for removed business and vacancies routes */}

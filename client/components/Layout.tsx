@@ -379,23 +379,19 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-3">Verification & Audits</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/institutes" className="hover:text-foreground">
-                    Request Placement Verification
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/institutes" className="hover:text-foreground">
-                    Book On-Site Campus Audit
-                  </Link>
-                </li>
-                <li>
-                  <a href="mailto:career.mapofficials@gmail.com" className="hover:text-foreground">
-                    Official Support Desk
-                  </a>
-                </li>
+              <h3 className="font-semibold mb-3">Major Cities &amp; Guides</h3>
+              <ul className="space-y-1.5 text-xs text-muted-foreground">
+                <li><Link to="/blogs" className="hover:text-foreground">Student Career Blogs (19+)</Link></li>
+                <li><Link to="/colleges/varanasi" className="hover:text-foreground">Colleges &amp; Schools in Varanasi</Link></li>
+                <li><Link to="/colleges/new-delhi" className="hover:text-foreground">Colleges in New Delhi &amp; NCR</Link></li>
+                <li><Link to="/colleges/lucknow" className="hover:text-foreground">Colleges &amp; Schools in Lucknow</Link></li>
+                <li><Link to="/colleges/mumbai" className="hover:text-foreground">Colleges in Mumbai</Link></li>
+                <li><Link to="/colleges/bangalore" className="hover:text-foreground">Colleges in Bangalore</Link></li>
+                <li><Link to="/colleges/pune" className="hover:text-foreground">Colleges in Pune</Link></li>
+                <li><Link to="/colleges/prayagraj" className="hover:text-foreground">Colleges in Prayagraj</Link></li>
+                <li><Link to="/colleges/kanpur" className="hover:text-foreground">Colleges in Kanpur</Link></li>
+                <li><Link to="/colleges/hyderabad" className="hover:text-foreground">Colleges in Hyderabad</Link></li>
+                <li><Link to="/colleges/kolkata" className="hover:text-foreground">Colleges in Kolkata</Link></li>
               </ul>
             </div>
           </div>

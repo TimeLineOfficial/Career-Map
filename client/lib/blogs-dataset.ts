@@ -8,6 +8,8 @@
  * 4. Author self-editing capabilities
  */
 
+import { SEO_COMMUNITY_BLOGS } from "./blogs-seo-extra";
+
 export interface BlogComment {
   id: string;
   userName: string;
@@ -46,7 +48,7 @@ export interface BlogPost {
 
 const BLOGS_STORAGE_KEY = "careermap_community_blogs_v1";
 
-const INITIAL_BLOGS: BlogPost[] = [
+export const INITIAL_BLOGS: BlogPost[] = [
   {
     id: "blog_1",
     title: "Ground Reality: How to Choose Between College Brand vs Core Branch in 2026",
@@ -185,14 +187,26 @@ Stay informed and verify that your prospective institution has formally aligned 
     likes: 54,
     comments: [],
   },
+  ...SEO_COMMUNITY_BLOGS,
 ];
 
 export function loadBlogPosts(): BlogPost[] {
   try {
     const raw = localStorage.getItem(BLOGS_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      const parsed: BlogPost[] = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const existingIds = new Set(parsed.map((p) => p.id));
+        let changed = false;
+        for (const seedPost of INITIAL_BLOGS) {
+          if (!existingIds.has(seedPost.id)) {
+            parsed.push(seedPost);
+            changed = true;
+          }
+        }
+        if (changed) saveBlogPosts(parsed);
+        return parsed;
+      }
     }
   } catch (e) {
     console.error("Error loading blog posts:", e);

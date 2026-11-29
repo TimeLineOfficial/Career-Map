@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   BlogPost,
   BlogCategory,
@@ -45,7 +46,52 @@ const CATEGORIES: { id: BlogCategory | "all"; label: string }[] = [
   { id: "career_realities", label: "Career Realities" },
 ];
 
+const renderRichInline = (line: string, keyPrefix: string) => {
+  // Parses [label](url) and **bold** inline segments into real clickable Links
+  const tokenRegex = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g;
+  const parts = line.split(tokenRegex);
+  return parts.map((part, idx) => {
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, href] = linkMatch;
+      if (href.startsWith("http")) {
+        return (
+          <a
+            key={`${keyPrefix}_${idx}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 hover:text-blue-400 underline font-semibold"
+          >
+            {label}
+          </a>
+        );
+      }
+      return (
+        <Link
+          key={`${keyPrefix}_${idx}`}
+          to={href}
+          className="text-blue-500 hover:text-blue-400 underline font-semibold"
+        >
+          {label}
+        </Link>
+      );
+    }
+    const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
+    if (boldMatch) {
+      return (
+        <strong key={`${keyPrefix}_${idx}`} className="font-bold text-foreground">
+          {boldMatch[1]}
+        </strong>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}_${idx}`}>{part}</React.Fragment>;
+  });
+};
+
 export default function CommunityBlogs() {
+  const { slug } = useParams<{ slug?: string }>();
+  const navigate = useNavigate();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,8 +123,23 @@ export default function CommunityBlogs() {
   const storedStudent = getStoredStudent();
 
   useEffect(() => {
-    setPosts(loadBlogPosts());
-  }, []);
+    const loaded = loadBlogPosts();
+    setPosts(loaded);
+    if (slug) {
+      const match = loaded.find((p) => p.slug === slug || p.id === slug) || null;
+      setSelectedPost(match);
+    } else {
+      setSelectedPost(null);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    if (selectedPost) {
+      document.title = `${selectedPost.title} | CareerMap`;
+    } else {
+      document.title = "College & Career Guides, Honest Campus Reviews & Blogs | CareerMap";
+    }
+  }, [selectedPost]);
 
   const refreshPosts = () => {
     const updated = loadBlogPosts();
@@ -231,7 +292,10 @@ export default function CommunityBlogs() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setSelectedPost(null)}
+              onClick={() => {
+                setSelectedPost(null);
+                navigate("/blogs");
+              }}
               className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" /> Back to All Articles
@@ -288,9 +352,17 @@ export default function CommunityBlogs() {
                 </div>
               </div>
 
-              {/* Main Content Body */}
-              <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 leading-relaxed whitespace-pre-line text-sm border-t border-b border-border/60 py-6">
-                {selectedPost.content}
+              {/* Main Content Body with Clickable City & Institute Links */}
+              <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 leading-relaxed text-sm border-t border-b border-border/60 py-6 space-y-3">
+                {selectedPost.content.split("\n").map((line, i) =>
+                  line.trim() === "" ? (
+                    <div key={i} className="h-2" />
+                  ) : (
+                    <p key={i} className="m-0">
+                      {renderRichInline(line, `p_${i}`)}
+                    </p>
+                  )
+                )}
               </div>
 
               {/* Tags */}
@@ -585,7 +657,10 @@ export default function CommunityBlogs() {
               {filteredPosts.map((post) => (
                 <Card
                   key={post.id}
-                  onClick={() => setSelectedPost(post)}
+                  onClick={() => {
+                    setSelectedPost(post);
+                    navigate(`/blogs/${post.slug}`);
+                  }}
                   className="group cursor-pointer border border-border/80 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between bg-card/90"
                 >
                   <CardHeader className="p-5 space-y-2.5">

@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useMemo, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Institute,
   loadInstitutes,
@@ -67,11 +67,39 @@ const COMPREHENSIVE_CITIES = [
   "Jaipur",
   "Chandigarh",
   "Patna",
+  "Vellore",
   "Bhopal",
   "Abroad (USA / UK / Global)",
 ];
 
+const CITY_SLUG_MAP: Record<string, string> = {
+  "new-delhi": "New Delhi",
+  delhi: "New Delhi",
+  "delhi-ncr": "New Delhi",
+  noida: "Noida",
+  "greater-noida": "Greater Noida",
+  lucknow: "Lucknow",
+  kanpur: "Kanpur",
+  varanasi: "Varanasi",
+  prayagraj: "Prayagraj",
+  allahabad: "Prayagraj",
+  dehradun: "Dehradun",
+  pune: "Pune",
+  mumbai: "Mumbai",
+  bangalore: "Bangalore",
+  bengaluru: "Bangalore",
+  hyderabad: "Hyderabad",
+  chennai: "Chennai",
+  kolkata: "Kolkata",
+  jaipur: "Jaipur",
+  chandigarh: "Chandigarh",
+  patna: "Patna",
+  vellore: "Vellore",
+  bhopal: "Bhopal",
+};
+
 export default function InstitutesDirectory() {
+  const { citySlug, id: routeInstituteId } = useParams<{ citySlug?: string; id?: string }>();
   const navigate = useNavigate();
   const allInstitutes = useMemo(() => loadInstitutes(), []);
 
@@ -98,6 +126,25 @@ export default function InstitutesDirectory() {
   const [placementVerifyInst, setPlacementVerifyInst] = useState<Institute | null>(null);
   const [newInstModalOpen, setNewInstModalOpen] = useState(false);
   const [applyModalInst, setApplyModalInst] = useState<Institute | null>(null);
+
+  // Sync URL params (/colleges/:citySlug or /institute/:id) with directory filters & page SEO title
+  useEffect(() => {
+    if (citySlug) {
+      const mapped = CITY_SLUG_MAP[citySlug.toLowerCase()];
+      if (mapped) {
+        setSelectedCities([mapped]);
+        document.title = `Best Colleges & Schools in ${mapped} (Fees, Placements & Reviews) | CareerMap`;
+      }
+    } else if (routeInstituteId) {
+      const found = allInstitutes.find((inst) => inst.id === routeInstituteId);
+      if (found) {
+        setSelectedInstituteForDetail(found);
+        document.title = `${found.name} — Fees, Placements & Audit | CareerMap`;
+      }
+    } else {
+      document.title = "Schools & Colleges Directory (Verified Placements & Audits) | CareerMap";
+    }
+  }, [citySlug, routeInstituteId, allInstitutes]);
 
   // Student Score & Guidance Calculator State (from Audio 1)
   const [showCalculator, setShowCalculator] = useState(false);
@@ -898,7 +945,10 @@ export default function InstitutesDirectory() {
       <InstituteDetailModal
         institute={selectedInstituteForDetail}
         isOpen={!!selectedInstituteForDetail}
-        onClose={() => setSelectedInstituteForDetail(null)}
+        onClose={() => {
+          setSelectedInstituteForDetail(null);
+          if (routeInstituteId) navigate("/institutes");
+        }}
         onOpenAuditBooking={(inst) => {
           setSelectedInstituteForDetail(null);
           setAuditModalInst(inst);

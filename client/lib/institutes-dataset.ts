@@ -12,6 +12,7 @@
  */
 
 import { sanitizeInput, logSecurityEvent } from "./security-service";
+import { citySeedInstitutes } from "./institutes-seed-cities";
 
 export type InstituteType = "college" | "school" | "university";
 export type EducationLevel = "class_8_10" | "class_11_12" | "ug" | "pg" | "diploma" | "phd";
@@ -1526,6 +1527,7 @@ export const initialInstitutes: Institute[] = [
     rankScore: 96,
     featured: true,
   },
+  ...citySeedInstitutes,
 ];
 
 // Local Storage Keys for User & Admin Mutations
@@ -1544,6 +1546,15 @@ export function loadInstitutes(): Institute[] {
     }
     const list: Institute[] = JSON.parse(raw);
     let modified = false;
+
+    // 0. Merge any newly added city/seed institutes that are not yet in localStorage
+    const existingIds = new Set(list.map((i) => i.id));
+    for (const seedInst of initialInstitutes) {
+      if (!existingIds.has(seedInst.id)) {
+        list.push(seedInst);
+        modified = true;
+      }
+    }
 
     // Migrate any legacy data from local storage
     list.forEach((inst) => {
