@@ -34,6 +34,12 @@ import {
 } from "lucide-react";
 import AdvancedCareerMapping from "../components/AdvancedCareerMapping";
 import DynamicCareerMap from "../components/DynamicCareerMap";
+import {
+  loadActiveStudentProfile,
+  saveStudentProfile,
+  setPendingGoalSaveDraft,
+} from "../lib/student-account";
+import { CheckCircle2, BookmarkCheck } from "lucide-react";
 
 type Step =
   | "goal"
@@ -292,6 +298,42 @@ export default function CareerByGoal() {
     getYouTubeLectures,
   } = useDataStore();
   
+  const [currentStep, setCurrentStep] = useState<Step>("goal");
+  const [selectedOptions, setSelectedOptions] = useState<SelectedOptions>({
+    goal: "",
+    stage: "",
+    stream: "",
+    course: "",
+  });
+  const [personalDetails, setPersonalDetails] = useState<PersonalDetails>({
+    name: "",
+    currentSkills: [],
+    experienceLevel: "",
+    internshipType: "",
+    interests: [],
+    careerAspirations: "",
+    timeCommitment: "",
+    preferredLocation: "",
+  });
+  const [careerPaths, setCareerPaths] = useState<any[]>([]);
+  const [careerSwitchPaths, setCareerSwitchPaths] = useState<any[]>([]);
+  const [showAdvancedMapping, setShowAdvancedMapping] = useState(false);
+  const [showAdvancedCareerModal, setShowAdvancedCareerModal] = useState(false);
+  const [skillInput, setSkillInput] = useState("");
+  const [interestInput, setInterestInput] = useState("");
+  const [goalSavedStatus, setGoalSavedStatus] = useState<"idle" | "saved" | "dismissed">("idle");
+
+  useEffect(() => {
+    const onAccountSaved = () => {
+      const active = loadActiveStudentProfile();
+      if (active?.careerGoalStatus && active.careerGoalStatus.professionId === selectedOptions.goal) {
+        setGoalSavedStatus("saved");
+      }
+    };
+    window.addEventListener("student-account-updated", onAccountSaved);
+    return () => window.removeEventListener("student-account-updated", onAccountSaved);
+  }, [selectedOptions.goal]);
+
   // Show loading screen if data is still loading
   if (dataIsLoading) {
     return (
@@ -332,31 +374,70 @@ export default function CareerByGoal() {
     );
   }
 
-  const [currentStep, setCurrentStep] = useState<Step>("goal");
-  const [selectedOptions, setSelectedOptions] = useState<SelectedOptions>({
-    goal: "",
-    stage: "",
-    stream: "",
-    course: "",
-  });
-  const [personalDetails, setPersonalDetails] = useState<PersonalDetails>({
-    name: "",
-    currentSkills: [],
-    experienceLevel: "",
-    internshipType: "",
-    interests: [],
-    careerAspirations: "",
-    timeCommitment: "",
-    preferredLocation: "",
-  });
-  const [careerPaths, setCareerPaths] = useState<any[]>([]);
-  const [careerSwitchPaths, setCareerSwitchPaths] = useState<any[]>([]);
-  const [showAdvancedMapping, setShowAdvancedMapping] = useState(false);
-  const [showAdvancedCareerModal, setShowAdvancedCareerModal] = useState(false);
-  const [skillInput, setSkillInput] = useState("");
-  const [interestInput, setInterestInput] = useState("");
-
   const educationStages = getEducationStages();
+
+  const mapStageToProfileLevel = (stageId: string): string => {
+    const s = (stageId || "").toLowerCase();
+    if (s.includes("8") || s.includes("9")) return "Class 8th–9th (Foundation)";
+    if (s.includes("10")) return "Class 10 Passed (Matriculation)";
+    if (s.includes("11")) return "Class 11th (Stream Selected)";
+    if (s.includes("12")) return "Class 12th Passed (Intermediate)";
+    if (s === "ug" || s.includes("undergrad")) return "Undergraduate Student";
+    if (s === "pg" || s.includes("postgrad")) return "Postgraduate Student";
+    if (s.includes("iti") || s.includes("poly")) return "ITI / Polytechnic";
+    if (s.includes("phd")) return "PhD / Research";
+    if (s.includes("work")) return "Working Professional";
+    return educationStages.find((st) => st.id === stageId)?.label || stageId;
+  };
+
+  const mapStreamToProfileStream = (streamStr: string, goalId: string): string => {
+    const combined = `${streamStr} ${goalId}`.toLowerCase();
+    if (combined.includes("med") || combined.includes("doctor") || combined.includes("bio")) return "Medical / Healthcare";
+    if (combined.includes("law") || combined.includes("ias") || combined.includes("civil")) return "Law / Civil Services";
+    if (combined.includes("comm") || combined.includes("fin") || combined.includes("bba") || combined.includes("mba") || combined.includes("entre")) return "Commerce / Management";
+    if (combined.includes("art") || combined.includes("design") || combined.includes("teach")) return "Arts / Humanities";
+    if (combined.includes("iti") || combined.includes("voc")) return "Polytechnic / Vocational";
+    return "Engineering / Technology";
+  };
+
+  const handleSaveStatusToAccount = async () => {
+    const selectedGoal = careerGoals.find((g) => g.id === selectedOptions.goal);
+    const stageName = mapStageToProfileLevel(selectedOptions.stage);
+    const profStream = mapStreamToProfileStream(selectedOptions.stream || selectedOptions.course, selectedOptions.goal);
+    const draft = {
+      name: personalDetails.name.trim() || undefined,
+      educationLevel: stageName,
+      stream: profStream,
+      targetProfessions: selectedGoal ? [selectedGoal.title] : [],
+      careerGoalStatus: {
+        professionId: selectedOptions.goal,
+        professionName: selectedGoal?.title || selectedOptions.goal,
+        stageId: selectedOptions.stage,
+        stageName,
+        streamOrCourse: selectedOptions.course || selectedOptions.stream || profStream,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+
+    const active = loadActiveStudentProfile();
+    if (active) {
+      const mergedTargets = Array.from(
+        new Set([...(active.targetProfessions || []), ...(draft.targetProfessions || [])].filter(Boolean))
+      );
+      await saveStudentProfile({
+        ...active,
+        name: active.name || draft.name || "",
+        educationLevel: draft.educationLevel,
+        stream: draft.stream,
+        targetProfessions: mergedTargets,
+        careerGoalStatus: draft.careerGoalStatus,
+      });
+      setGoalSavedStatus("saved");
+    } else {
+      setPendingGoalSaveDraft(draft);
+      window.dispatchEvent(new CustomEvent("open-student-account-modal"));
+    }
+  };
 
   const handleGoalSelect = (goalId: string) => {
     setSelectedOptions((prev) => ({
@@ -1236,7 +1317,7 @@ export default function CareerByGoal() {
             {personalDetails.name && <span> for {personalDetails.name}</span>}
           </p>
           <p className="text-gray-600 dark:text-gray-300">
-            {selectedOptions.stage} → {selectedOptions.stream}
+            {mapStageToProfileLevel(selectedOptions.stage)} → {selectedOptions.stream}
             {selectedOptions.course && ` → ${selectedOptions.course}`}
           </p>
         </div>
@@ -1402,6 +1483,51 @@ export default function CareerByGoal() {
                   </div>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Save Status Prompt Card at End of Flow */}
+        {goalSavedStatus !== "dismissed" && (
+          <Card className="border-2 border-indigo-200 dark:border-indigo-800 bg-gradient-to-r from-indigo-50/80 via-blue-50/80 to-emerald-50/70 dark:from-indigo-950/40 dark:via-blue-950/30 dark:to-emerald-950/30">
+            <CardContent className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="font-bold text-sm text-foreground flex items-center gap-2">
+                  <BookmarkCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  Save your status & career roadmap for future searches?
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {goalSavedStatus === "saved"
+                    ? "Saved to your Student Account! Your stage, stream, and goal will auto-fill across searches & Career Map."
+                    : "Save your selected Profession, Stage, Stream, and details directly into your Student Account (sign in with ID & Password so it stays synced across devices)."}
+                </p>
+              </div>
+              {goalSavedStatus === "saved" ? (
+                <Badge className="bg-emerald-600 text-white gap-1 px-3 py-1.5 text-xs shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Saved to Account
+                </Badge>
+              ) : (
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveStatusToAccount}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                  >
+                    <BookmarkCheck className="h-3.5 w-3.5" />
+                    {loadActiveStudentProfile() ? "Save to My Account" : "Yes, Login / Save Details"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setGoalSavedStatus("dismissed")}
+                    className="text-xs text-muted-foreground"
+                  >
+                    Not now
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

@@ -119,7 +119,7 @@ export default function EnhancedNavigation() {
   };
 
   return (
-    <nav className="hidden md:flex items-center gap-1">
+    <nav className="hidden lg:flex items-center gap-1">
       {navigationItems.map((item) => {
         const isActive = location.pathname.startsWith(item.href);
         const hasDropdown = item.subItems && item.subItems.length > 0;

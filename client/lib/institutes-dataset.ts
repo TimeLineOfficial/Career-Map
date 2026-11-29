@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CareerMap Institutes & Transparency Data Subsystem
  * 
  * Supports:
@@ -156,11 +156,67 @@ export interface Institute {
   disadvantages: string[];
   placement: InstitutePlacementData;
   audit: AuditDetails;
+  heroImageUrl?: string;
   photos: InstitutePhoto[];
+  coursesOffered?: string[];
+  domainsOffered?: string[];
+  facultyHighlights?: string[];
+  publicDisclosureNote?: string;
   reviews: InstituteReview[];
   studentCommunityRating?: number; // Calculated average of student reviews out of 10.0
   rankScore: number; // 1-100 calculated ranking
   featured: boolean;
+}
+
+export function resolveAssetUrl(url?: string): string {
+  const clean = (url || "").trim();
+  if (!clean) {
+    return `${import.meta.env.BASE_URL}images/campus-fallback.svg`;
+  }
+  if (
+    clean.startsWith("http://") ||
+    clean.startsWith("https://") ||
+    clean.startsWith("data:") ||
+    clean.startsWith("blob:")
+  ) {
+    return clean;
+  }
+  const base = import.meta.env.BASE_URL || "/";
+  if (clean.startsWith(base)) return clean;
+  return `${base.replace(/\/$/, "")}/${clean.replace(/^\//, "")}`;
+}
+
+export function getInstituteHeroImage(inst: Institute): string {
+  return resolveAssetUrl(inst.heroImageUrl || inst.photos?.[0]?.url);
+}
+
+export function getOwnershipBadgeLabel(inst: Institute): string {
+  switch (inst.ownershipType) {
+    case "central_govt":
+      return "Central Govt";
+    case "state_govt":
+      return "State Govt";
+    case "deemed":
+      return "Deemed Univ";
+    case "international":
+      return "International";
+    case "private":
+      return "Private";
+    default:
+      return inst.institutionCategory === "government" ? "Government" : "Private";
+  }
+}
+
+export function hasVerifiedWhatsapp(whatsapp?: string, phone?: string): boolean {
+  const raw = (whatsapp || "").trim();
+  if (!raw) return false;
+  if (/987654321\d/.test(raw)) return false;
+  const digits = raw.replace(/\D/g, "");
+  // Must have at least 10 digits and be a valid mobile number (or explicitly distinct from landline)
+  const last10 = digits.slice(-10);
+  if (last10.length < 10) return false;
+  if (phone && raw === phone && !/^[6-9]\d{9}$/.test(last10)) return false;
+  return /^[6-9]\d{9}$/.test(last10);
 }
 
 // Request Queues
@@ -251,7 +307,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "admissions@iitd.ac.in",
       phone: "+91-11-2659-7135",
-      whatsapp: "+91-9876543210",
+      whatsapp: "",
     },
     ownershipType: "central_govt",
     institutionCategory: "government",
@@ -356,7 +412,7 @@ export const initialInstitutes: Institute[] = [
         id: "p1",
         category: "campus",
         title: "IIT Delhi Iconic Main Building & Lawn",
-        url: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campuses/iit-delhi.jpg",
         type: "highlight",
         status: "verified",
         caption: "Main administrative & academic building courtyard",
@@ -365,7 +421,7 @@ export const initialInstitutes: Institute[] = [
         id: "p2",
         category: "labs",
         title: "Bharti School of Telecommunication & CS Lab",
-        url: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "verified",
         caption: "High performance workstation labs with GPU clusters",
@@ -374,7 +430,7 @@ export const initialInstitutes: Institute[] = [
         id: "p3",
         category: "grounds",
         title: "IITD Main Sports Ground & Athletic Track",
-        url: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "ground_reality",
         status: "verified",
         caption: "Audited Ground Reality: Floodlit football and cricket facility",
@@ -445,7 +501,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "info@dtu.ac.in",
       phone: "+91-11-2787-1018",
-      whatsapp: "+91-9876543211",
+      whatsapp: "",
     },
     ownershipType: "state_govt",
     institutionCategory: "government",
@@ -540,7 +596,7 @@ export const initialInstitutes: Institute[] = [
         id: "dtu_p1",
         category: "campus",
         title: "DTU OAT & Academic Central Complex",
-        url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campuses/dtu-delhi.jpg",
         type: "highlight",
         status: "verified",
         caption: "Main open-air theater and surrounding academic blocks",
@@ -549,7 +605,7 @@ export const initialInstitutes: Institute[] = [
         id: "dtu_p2",
         category: "labs",
         title: "Computer Center & Advanced Networking Lab",
-        url: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "ground_reality",
         status: "verified",
         caption: "Audited Ground Reality: High-speed gigabit LAN lab facilities",
@@ -610,7 +666,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "admissions@amity.edu",
       phone: "+91-120-2445252",
-      whatsapp: "+91-9876543212",
+      whatsapp: "",
     },
     ownershipType: "private",
     institutionCategory: "private",
@@ -694,7 +750,7 @@ export const initialInstitutes: Institute[] = [
         id: "am_p1",
         category: "campus",
         title: "Amity Noida Central Fountain & Promenade",
-        url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "unverified",
         caption: "Central campus boulevard and modern faculties",
@@ -703,7 +759,7 @@ export const initialInstitutes: Institute[] = [
         id: "am_p2",
         category: "classrooms",
         title: "Amity Business School Tiered Lecture Hall",
-        url: "https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "unverified",
         caption: "Air-conditioned amphitheater classrooms with AV controls",
@@ -749,7 +805,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "director@coep.ac.in",
       phone: "+91-20-2550-7000",
-      whatsapp: "+91-9876543213",
+      whatsapp: "",
     },
     ownershipType: "state_govt",
     institutionCategory: "government",
@@ -844,7 +900,7 @@ export const initialInstitutes: Institute[] = [
         id: "coep_p1",
         category: "campus",
         title: "COEP Heritage Main Hall",
-        url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campuses/coep-pune.jpg",
         type: "highlight",
         status: "verified",
         caption: "Historic Victorian Gothic central heritage building",
@@ -853,7 +909,7 @@ export const initialInstitutes: Institute[] = [
         id: "coep_p2",
         category: "grounds",
         title: "COEP Boat Club & Sports Ground",
-        url: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "ground_reality",
         status: "verified",
         caption: "Audited Ground Reality: Mula river boat club facilities",
@@ -900,7 +956,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "principal@rvce.edu.in",
       phone: "+91-80-6717-8000",
-      whatsapp: "+91-9876543214",
+      whatsapp: "",
     },
     ownershipType: "private",
     institutionCategory: "private",
@@ -985,7 +1041,7 @@ export const initialInstitutes: Institute[] = [
         id: "rv_p1",
         category: "campus",
         title: "RVCE Information Science & Tech Block",
-        url: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "verified",
         caption: "Newly constructed computing and research tower",
@@ -1035,7 +1091,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "principal@dpsrkp.net",
       phone: "+91-11-4911-5555",
-      whatsapp: "+91-9876543215",
+      whatsapp: "",
     },
     ownershipType: "private",
     institutionCategory: "private",
@@ -1108,7 +1164,7 @@ export const initialInstitutes: Institute[] = [
         id: "dps_p1",
         category: "campus",
         title: "DPS RK Puram Central Campus & Lawns",
-        url: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "verified",
         caption: "Main quadrangle with state of the art academic wings",
@@ -1117,7 +1173,7 @@ export const initialInstitutes: Institute[] = [
         id: "dps_p2",
         category: "labs",
         title: "Atal Tinkering & Robotics Laboratory",
-        url: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "ground_reality",
         status: "verified",
         caption: "Audited Ground Reality: Active student robotics workbenches with 3D printers",
@@ -1161,7 +1217,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "gic.lucknow@upgov.in",
       phone: "+91-522-2345678",
-      whatsapp: "+91-9876543216",
+      whatsapp: "",
     },
     ownershipType: "state_govt",
     institutionCategory: "government",
@@ -1234,7 +1290,7 @@ export const initialInstitutes: Institute[] = [
         id: "up_p1",
         category: "campus",
         title: "GIC Lucknow Historic Main Entrance",
-        url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "verified",
         caption: "Historic colonial era red-brick facade and central corridor",
@@ -1243,7 +1299,7 @@ export const initialInstitutes: Institute[] = [
         id: "up_p2",
         category: "labs",
         title: "Physics Mechanics Laboratory",
-        url: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "ground_reality",
         status: "verified",
         caption: "Audited Ground Reality: Working optical benches, vernier calipers, and pendulum apparatus",
@@ -1287,7 +1343,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "admissions@doonschool.com",
       phone: "+91-135-252-6400",
-      whatsapp: "+91-9876543217",
+      whatsapp: "",
     },
     ownershipType: "international",
     institutionCategory: "private",
@@ -1360,7 +1416,7 @@ export const initialInstitutes: Institute[] = [
         id: "doon_p1",
         category: "campus",
         title: "The Doon School Chandbagh Estate",
-        url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campus-fallback.svg",
         type: "highlight",
         status: "verified",
         caption: "Historic Chandbagh campus surrounded by mountain greenery",
@@ -1403,7 +1459,7 @@ export const initialInstitutes: Institute[] = [
     contact: {
       email: "principaloffice@srcc.du.ac.in",
       phone: "+91-11-2766-7905",
-      whatsapp: "+91-9876543218",
+      whatsapp: "",
     },
     ownershipType: "central_govt",
     institutionCategory: "government",
@@ -1505,7 +1561,7 @@ export const initialInstitutes: Institute[] = [
         id: "srcc_p1",
         category: "campus",
         title: "SRCC Main Red-Brick Campus & Quadrangle",
-        url: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80",
+        url: "/images/campuses/srcc-delhi.jpg",
         type: "highlight",
         status: "verified",
         caption: "Iconic red brick architecture in Maurice Nagar North Campus",
@@ -1532,6 +1588,8 @@ export const initialInstitutes: Institute[] = [
 
 // Local Storage Keys for User & Admin Mutations
 const INSTITUTES_STORAGE_KEY = "cm_institutes_data_v2";
+const SEED_REVISION_KEY = "cm_seed_revision_v1";
+const CURRENT_SEED_REVISION = "2026-11-29-r3";
 const VERIFICATION_REQUESTS_KEY = "cm_verification_requests_v2";
 const AUDIT_REQUESTS_KEY = "cm_audit_requests_v2";
 const NEW_INSTITUTES_KEY = "cm_new_institute_requests_v2";
@@ -1542,12 +1600,16 @@ export function loadInstitutes(): Institute[] {
     const raw = localStorage.getItem(INSTITUTES_STORAGE_KEY);
     if (!raw) {
       saveInstitutes(initialInstitutes);
+      localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
       return initialInstitutes;
     }
     const list: Institute[] = JSON.parse(raw);
-    let modified = false;
+    const savedRev = localStorage.getItem(SEED_REVISION_KEY);
+    const needsSeedRefresh = savedRev !== CURRENT_SEED_REVISION;
+    let modified = needsSeedRefresh;
 
-    // 0. Merge any newly added city/seed institutes that are not yet in localStorage
+    // 0. Merge any newly added city/seed institutes and enrich missing seed metadata
+    const seedById = new Map(initialInstitutes.map((s) => [s.id, s]));
     const existingIds = new Set(list.map((i) => i.id));
     for (const seedInst of initialInstitutes) {
       if (!existingIds.has(seedInst.id)) {
@@ -1558,6 +1620,52 @@ export function loadInstitutes(): Institute[] {
 
     // Migrate any legacy data from local storage
     list.forEach((inst) => {
+      const seedMatch = seedById.get(inst.id);
+      if (seedMatch) {
+        if (needsSeedRefresh) {
+          inst.name = seedMatch.name;
+          inst.shortName = seedMatch.shortName;
+          inst.coursesOffered = seedMatch.coursesOffered || inst.coursesOffered;
+          inst.domainsOffered = seedMatch.domainsOffered || inst.domainsOffered;
+          inst.facultyHighlights = seedMatch.facultyHighlights || inst.facultyHighlights;
+          inst.publicDisclosureNote = seedMatch.publicDisclosureNote || inst.publicDisclosureNote;
+          // Refresh default seed cover while keeping any custom admin-uploaded photos
+          if (!inst.heroImageUrl || !inst.heroImageUrl.startsWith("data:")) {
+            inst.heroImageUrl = seedMatch.heroImageUrl;
+          }
+          const customPhotos = (inst.photos || []).filter((p) => !p.id.endsWith("_p1") && !p.url.includes("unsplash.com"));
+          inst.photos = [...(seedMatch.photos || []), ...customPhotos];
+        } else {
+          if (!inst.coursesOffered && seedMatch.coursesOffered) {
+            inst.coursesOffered = seedMatch.coursesOffered;
+            modified = true;
+          }
+          if (!inst.domainsOffered && seedMatch.domainsOffered) {
+            inst.domainsOffered = seedMatch.domainsOffered;
+            modified = true;
+          }
+          if (!inst.facultyHighlights && seedMatch.facultyHighlights) {
+            inst.facultyHighlights = seedMatch.facultyHighlights;
+            modified = true;
+          }
+          if (!inst.publicDisclosureNote && seedMatch.publicDisclosureNote) {
+            inst.publicDisclosureNote = seedMatch.publicDisclosureNote;
+            modified = true;
+          }
+          if (seedMatch.heroImageUrl && (!inst.heroImageUrl || inst.heroImageUrl.includes("unsplash.com"))) {
+            inst.heroImageUrl = seedMatch.heroImageUrl;
+            modified = true;
+          }
+          if (inst.photos && inst.photos.some((p) => p.url.includes("unsplash.com"))) {
+            inst.photos = seedMatch.photos;
+            modified = true;
+          }
+        }
+      }
+      if (inst.contact?.whatsapp && !hasVerifiedWhatsapp(inst.contact.whatsapp, inst.contact.phone)) {
+        inst.contact.whatsapp = "";
+        modified = true;
+      }
       // 1. Migrate rating scale (if ratings <= 5.0, multiply by 2 for 10.0 scale)
       if (inst.ratings && inst.ratings.overall <= 5.0) {
         inst.ratings.overall = Math.round(inst.ratings.overall * 2 * 10) / 10;
@@ -1603,6 +1711,9 @@ export function loadInstitutes(): Institute[] {
 
     if (modified) {
       saveInstitutes(list);
+    }
+    if (needsSeedRefresh) {
+      localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
     }
     return list;
   } catch {
@@ -2231,3 +2342,4 @@ export function deleteInstitute(id: string): void {
   saveInstitutes(filtered);
   logSecurityEvent("INSTITUTE_DELETED", "data_mutation", "warning", `Institute '${id}' deleted by Admin.`);
 }
+

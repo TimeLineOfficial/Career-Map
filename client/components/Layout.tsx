@@ -93,10 +93,10 @@ export default function Layout({ children }: LayoutProps) {
       description: getText("nav_career_map_desc"),
     },
     {
-      label: "Community Blogs",
+      label: getText("nav_blogs") || "Blogs",
       href: "/blogs",
       icon: BookOpen,
-      description: "Student articles, reviews, and admissions guides",
+      description: getText("nav_blogs_desc") || "Student articles, reviews, and admissions guides",
     },
     {
       label: "Career Guides",
@@ -150,15 +150,15 @@ export default function Layout({ children }: LayoutProps) {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          {/* Logo (Constellation career universe hub) */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <CareerMapLogo className="h-9 w-9 group-hover:scale-105 transition-transform drop-shadow" size={36} />
-            <div className="flex flex-col">
-              <span className="text-lg font-bold text-foreground tracking-tight">
-                {siteTitle}
+        <div className="container flex h-14 lg:h-16 items-center justify-between gap-1.5 sm:gap-3 px-2 sm:px-4">
+          {/* Logo (compact on mobile/tablet so Blogs, Account, Language, Theme all fit cleanly at top) */}
+          <Link to="/" className="flex items-center gap-1.5 sm:gap-2.5 group shrink-0 min-w-0">
+            <CareerMapLogo className="h-7 w-7 sm:h-9 sm:w-9 group-hover:scale-105 transition-transform drop-shadow shrink-0" size={32} />
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs sm:text-base lg:text-lg font-bold text-foreground tracking-tight leading-tight truncate">
+                {siteTitle.replace(".com", "")}<span className="hidden sm:inline">.com</span>
               </span>
-              <span className="text-xs text-muted-foreground leading-none">
+              <span className="hidden xl:block text-xs text-muted-foreground leading-none">
                 {siteTagline}
               </span>
             </div>
@@ -168,14 +168,14 @@ export default function Layout({ children }: LayoutProps) {
           <EnhancedNavigation />
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             {/* Language Selector */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-2">
                   <Globe className="h-4 w-4" />
                   <span className="text-base">{selectedLanguage.flag}</span>
-                  <span className="hidden lg:inline text-xs font-medium">
+                  <span className="hidden xl:inline text-xs font-medium">
                     {selectedLanguage.name}
                   </span>
                 </Button>
@@ -206,7 +206,7 @@ export default function Layout({ children }: LayoutProps) {
               ) : (
                 <Moon className="h-4 w-4" />
               )}
-              <span className="hidden lg:inline text-xs">
+              <span className="hidden xl:inline text-xs">
                 {darkMode ? getText("nav_light") : getText("nav_dark")}
               </span>
             </Button>
@@ -219,16 +219,81 @@ export default function Layout({ children }: LayoutProps) {
               className="gap-2 text-xs border-blue-500/30 text-blue-600 dark:text-blue-400 font-medium hover:bg-blue-50 dark:hover:bg-blue-950/40"
             >
               <User className="h-4 w-4" />
-              <span className="hidden lg:inline">{getText("nav_account")}</span>
+              <span className="hidden xl:inline">{getText("nav_account")}</span>
             </Button>
           </div>
 
-          {/* Mobile Menu */}
-          <div className="md:hidden">
+          {/* Mobile & Tablet (< 1024px) Visible Top Quick Actions: Blogs + Account + Language + Theme + Hamburger */}
+          <div className="flex lg:hidden items-center gap-1 sm:gap-1.5 shrink-0">
+            <Link
+              to="/blogs"
+              className={`inline-flex items-center gap-1 px-2 h-7 sm:h-8 rounded-md text-[11px] sm:text-xs font-semibold transition-colors border ${
+                location.pathname.startsWith("/blogs")
+                  ? "bg-blue-600 text-white border-blue-600"
+                  : "border-border bg-muted/40 text-foreground hover:bg-muted"
+              }`}
+              title={getText("nav_blogs") || "Blogs"}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>{getText("nav_blogs") || "Blogs"}</span>
+            </Link>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAccountOpen(true)}
+              className="h-7 sm:h-8 px-1.5 sm:px-2.5 gap-1 text-[11px] sm:text-xs border-blue-500/30 text-blue-600 dark:text-blue-400"
+              title={getText("nav_account")}
+            >
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{getText("nav_account")}</span>
+              <span className="sm:hidden">ID</span>
+            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+                  title="Change language"
+                  aria-label="Change language"
+                >
+                  <span className="text-sm leading-none">{selectedLanguage.flag}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {languages.map((lang) => (
+                  <DropdownMenuItem
+                    key={lang.code}
+                    onClick={() => setLanguage(lang.code)}
+                    className="gap-2 cursor-pointer text-xs"
+                  >
+                    <span className="text-base">{lang.flag}</span>
+                    <span>{lang.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={toggleDarkMode}
+              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+              title={darkMode ? getText("nav_light") : getText("nav_dark")}
+              aria-label="Toggle theme"
+            >
+              {darkMode ? <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            </Button>
+
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <Menu className="h-5 w-5" />
+                <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0" aria-label="Open navigation menu">
+                  <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent>

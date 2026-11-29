@@ -218,16 +218,16 @@ export default function Index() {
                   className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity`}
                 />
 
-                <CardHeader className="relative p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <CardHeader className="relative p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`p-3 rounded-2xl bg-gradient-to-br ${feature.color} text-white shadow-md`}
+                        className={`p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br ${feature.color} text-white shadow-md shrink-0`}
                       >
                         <feature.icon className="h-5 w-5" />
                       </div>
-                      <div>
-                        <CardTitle className="text-base sm:text-lg font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                      <div className="min-w-0">
+                        <CardTitle className="text-base sm:text-lg font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug">
                           {feature.title}
                         </CardTitle>
                         <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
@@ -235,7 +235,7 @@ export default function Index() {
                         </span>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="text-[10px] font-semibold px-2 py-0.5">
+                    <Badge variant="secondary" className="text-[10px] font-semibold px-2 py-0.5 shrink-0">
                       {feature.badge}
                     </Badge>
                   </div>
@@ -310,8 +310,8 @@ export default function Index() {
                     className="border border-border/80 hover:shadow-md hover:border-blue-500/40 transition-all cursor-pointer group"
                   >
                     <CardContent className="p-3.5 flex items-center justify-between text-xs">
-                      <div className="space-y-1.5 pr-2">
-                        <div className="flex items-center gap-2">
+                      <div className="space-y-1.5 pr-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-bold text-foreground group-hover:text-blue-600 transition-colors">
                             {inst.name}
                           </span>

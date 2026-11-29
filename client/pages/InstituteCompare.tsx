@@ -117,11 +117,11 @@ export default function InstituteCompare() {
 
           {/* Add candidate dropdown */}
           {institutes.length < 4 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
               <select
                 value={candidateToAdd}
                 onChange={(e) => setCandidateToAdd(e.target.value)}
-                className="px-3 py-1.5 border rounded-md bg-background text-xs"
+                className="w-full sm:w-auto min-w-0 flex-1 px-3 py-1.5 border rounded-md bg-background text-xs truncate"
               >
                 <option value="">+ Add another institute to compare...</option>
                 {allInstitutes

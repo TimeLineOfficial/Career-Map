@@ -569,15 +569,42 @@ export default function InstituteEditorModal({
                         contact: { ...formData.contact!, phone: e.target.value },
                       })
                     }
-                    placeholder="e.g. 011-26597135"
+                    placeholder="e.g. +91-542-2585258"
+                    className="mt-1 bg-slate-800 border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs text-slate-300">Verified WhatsApp Mobile (Optional)</Label>
+                  <Input
+                    type="tel"
+                    value={formData.contact?.whatsapp || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contact: { ...formData.contact!, whatsapp: e.target.value },
+                      })
+                    }
+                    placeholder="Leave blank if no official WhatsApp"
+                    className="mt-1 bg-slate-800 border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs text-slate-300">Home / Main Card Image URL (Single Link)</Label>
+                  <Input
+                    type="url"
+                    value={formData.heroImageUrl || ""}
+                    onChange={(e) => setFormData({ ...formData, heroImageUrl: e.target.value })}
+                    placeholder="https://.../campus-main.jpg (single card image)"
                     className="mt-1 bg-slate-800 border-slate-700 text-white text-xs"
                   />
                 </div>
 
                 <div className="sm:col-span-2 p-3 rounded-lg border border-slate-700 bg-slate-800/40">
                   <Label className="text-xs font-semibold text-slate-200 flex items-center justify-between">
-                    <span>Main Cover Wallpaper (Auto-Compressed)</span>
-                    <span className="text-[10px] text-slate-400">Direct Upload or Paste URL</span>
+                    <span>Main Cover Wallpaper Upload (Auto-Compressed)</span>
+                    <span className="text-[10px] text-slate-400">Or set single Image URL above / in Photos tab</span>
                   </Label>
                   <div className="flex gap-2 mt-2 items-center">
                     <Input
@@ -923,40 +950,104 @@ export default function InstituteEditorModal({
             {/* TAB 5: PHOTOS MANAGER */}
             <TabsContent value="photos" className="space-y-6">
               <div className="p-3 bg-blue-950/40 border border-blue-800 rounded-lg text-xs text-blue-200">
-                Manage high-resolution cover wallpapers, audited laboratory photos, sports facilities, and ground reality inspections. Supports web URLs, Google Drive image links, and direct device upload.
+                Upload or paste cloud storage URLs (e.g. Supabase Storage, Cloudinary, Wikimedia Commons, or public HTTPS links). Home Card uses 1 link; Highlights & Ground Reality galleries support multiple links.
               </div>
 
-              {/* Existing Photos Grid */}
+              {/* Dedicated Single Home / Card Image URL */}
+              <div className="p-4 rounded-xl border border-indigo-700/60 bg-indigo-950/30 space-y-2.5">
+                <Label className="text-xs font-bold text-white block">
+                  1. Main Home & Directory Card Photo (Single Image URL Only)
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                  <div className="sm:col-span-2 space-y-1">
+                    <Input
+                      type="url"
+                      value={formData.heroImageUrl || ""}
+                      onChange={(e) => setFormData({ ...formData, heroImageUrl: e.target.value })}
+                      placeholder="https://... (leave blank to auto-use first gallery photo)"
+                      className="bg-slate-800 border-slate-700 text-white text-xs"
+                    />
+                    <p className="text-[10px] text-slate-400">Shown as the primary cover on the institute card grid and hero banner.</p>
+                  </div>
+                  {(formData.heroImageUrl || formData.photos?.[0]?.url) && (
+                    <img
+                      src={formData.heroImageUrl || formData.photos?.[0]?.url}
+                      alt="Main card preview"
+                      className="h-20 w-full object-cover rounded-lg border border-slate-700"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Highlight Photos Group (Good Campus Views) */}
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-slate-300">Current Photos ({(formData.photos || []).length})</Label>
+                <Label className="text-xs font-semibold text-blue-300">
+                  2. Highlight Photos ({(formData.photos || []).filter((p) => p.type !== "ground_reality").length})
+                </Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {(formData.photos || []).map((photo) => (
-                    <div key={photo.id} className="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-800/60 group">
-                      <img src={photo.url} alt={photo.title} className="h-28 w-full object-cover" />
-                      <div className="p-2 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-white truncate max-w-[140px]">{photo.title}</span>
-                          <Badge variant="outline" className="text-[9px] uppercase border-slate-600 text-slate-300">
-                            {photo.category}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center justify-between pt-1">
-                          <Badge className={`text-[9px] ${photo.type === "ground_reality" ? "bg-amber-500/20 text-amber-300" : "bg-blue-500/20 text-blue-300"}`}>
-                            {photo.type === "ground_reality" ? "Audited Lab" : "Highlight"}
-                          </Badge>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleRemovePhoto(photo.id)}
-                            className="h-6 w-6 p-0 text-red-400 hover:text-red-300"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                  {(formData.photos || [])
+                    .filter((p) => p.type !== "ground_reality")
+                    .map((photo) => (
+                      <div key={photo.id} className="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-800/60 group">
+                        <img src={photo.url} alt={photo.title} className="h-28 w-full object-cover" />
+                        <div className="p-2 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-white truncate max-w-[140px]">{photo.title}</span>
+                            <Badge variant="outline" className="text-[9px] uppercase border-slate-600 text-slate-300">
+                              {photo.category}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center justify-between pt-1">
+                            <Badge className="text-[9px] bg-blue-500/20 text-blue-300">Highlight</Badge>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleRemovePhoto(photo.id)}
+                              className="h-6 w-6 p-0 text-red-400 hover:text-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                </div>
+              </div>
+
+              {/* Ground Reality Photos Group */}
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold text-amber-300">
+                  3. Ground Reality / Inspection Photos ({(formData.photos || []).filter((p) => p.type === "ground_reality").length})
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {(formData.photos || [])
+                    .filter((p) => p.type === "ground_reality")
+                    .map((photo) => (
+                      <div key={photo.id} className="relative rounded-lg overflow-hidden border border-amber-700/60 bg-slate-800/60 group">
+                        <img src={photo.url} alt={photo.title} className="h-28 w-full object-cover" />
+                        <div className="p-2 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-white truncate max-w-[140px]">{photo.title}</span>
+                            <Badge variant="outline" className="text-[9px] uppercase border-slate-600 text-slate-300">
+                              {photo.category}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center justify-between pt-1">
+                            <Badge className="text-[9px] bg-amber-500/20 text-amber-300">Ground Reality</Badge>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleRemovePhoto(photo.id)}
+                              className="h-6 w-6 p-0 text-red-400 hover:text-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                 </div>
               </div>
 
@@ -964,8 +1055,29 @@ export default function InstituteEditorModal({
               <div className="border border-slate-700 rounded-xl p-4 bg-slate-800/40 space-y-4">
                 <h4 className="text-xs font-bold text-white flex items-center gap-2">
                   <Camera className="h-4 w-4 text-blue-400" />
-                  Add Photo / Inspection Evidence
+                  Add Highlight or Ground Reality Photo Link
                 </h4>
+
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={newPhotoType === "highlight" ? "default" : "outline"}
+                    onClick={() => setNewPhotoType("highlight")}
+                    className={`text-xs ${newPhotoType === "highlight" ? "bg-blue-600 text-white" : "border-slate-700 text-slate-300"}`}
+                  >
+                    + Add Highlight (Good) Photo
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={newPhotoType === "ground_reality" ? "default" : "outline"}
+                    onClick={() => setNewPhotoType("ground_reality")}
+                    className={`text-xs ${newPhotoType === "ground_reality" ? "bg-amber-600 text-white" : "border-slate-700 text-slate-300"}`}
+                  >
+                    + Add Ground Reality Photo
+                  </Button>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>

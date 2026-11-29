@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -19,25 +18,142 @@ import {
 } from "@/components/ui/select";
 import {
   MapPin,
-  Target,
   Search,
   Compass,
-  Route,
-  Star,
-  Play,
-  Users,
-  BookOpen,
-  Award,
-  TrendingUp,
-  Lightbulb,
-  ArrowRight,
-  Zap,
-  Building,
-  GraduationCap,
   Sparkles,
+  CheckCircle2,
+  BookmarkCheck,
+  Target,
+  ArrowRight,
+  Layers,
 } from "lucide-react";
 import ProfessionDetailModal from "@/components/career/ProfessionDetailModal";
 import StudentAccountModal from "@/components/StudentAccountModal";
+import {
+  loadActiveStudentProfile,
+  saveStudentProfile,
+  setPendingGoalSaveDraft,
+} from "@/lib/student-account";
+
+interface ExtendedProfessionSpec {
+  id: string;
+  title: string;
+  subtitle: string;
+  field: string;
+  level: string;
+  color: string;
+  salary: string;
+  growth: string;
+  demand: string;
+  description: string;
+}
+
+const EXTRA_PROFESSIONS: ExtendedProfessionSpec[] = [
+  {
+    id: "medical-doctor",
+    title: "Medical Doctor (MBBS / MD)",
+    subtitle: "Clinical Practice & Surgery",
+    field: "healthcare",
+    level: "undergraduate",
+    color: "from-rose-500 to-pink-600",
+    salary: "₹10 - 55+ LPA",
+    growth: "High Stability (+16%)",
+    demand: "Very High",
+    description:
+      "Qualify NEET-UG for AIIMS, IMS-BHU, KGMU or CMC Vellore, complete 5.5-year MBBS + internship, and specialize via NEET-PG/INI-CET.",
+  },
+  {
+    id: "lawyer-judiciary",
+    title: "Corporate Lawyer / Judiciary",
+    subtitle: "CLAT, NLUs & Legal Advisory",
+    field: "education",
+    level: "undergraduate",
+    color: "from-amber-600 to-orange-600",
+    salary: "₹8 - 45 LPA",
+    growth: "High Growth (+14%)",
+    demand: "High",
+    description:
+      "Clear CLAT or AILET after Class 12 for 5-year BA LLB (NLUs, BHU, DU) entering Tier-1 law firms, litigation, or judicial services.",
+  },
+  {
+    id: "cybersecurity-architect",
+    title: "Cybersecurity & Cloud Security",
+    subtitle: "SOC, AppSec & Zero Trust",
+    field: "technology",
+    level: "undergraduate",
+    color: "from-cyan-600 to-blue-700",
+    salary: "₹9 - 42 LPA",
+    growth: "Very High (+28%)",
+    demand: "Very High",
+    description:
+      "Master Linux, networking, cloud IAM, ethical hacking (OSCP/CEH), and secure architecture across fintech, SaaS, and defense teams.",
+  },
+  {
+    id: "aerospace-robotics",
+    title: "Aerospace & Robotics Engineer",
+    subtitle: "Autonomous Drones & Avionics",
+    field: "technology",
+    level: "undergraduate",
+    color: "from-indigo-600 to-violet-700",
+    salary: "₹8 - 38 LPA",
+    growth: "High Growth (+20%)",
+    demand: "High",
+    description:
+      "Study Aerospace/Mechanical/Mechatronics at IIT Madras, IIT Bombay, IIT Kanpur, or BITS — work with ISRO, defense startups, and EV robotics.",
+  },
+  {
+    id: "ux-product-designer",
+    title: "UI/UX & Product Designer",
+    subtitle: "Human-Computer Interaction",
+    field: "creative",
+    level: "undergraduate",
+    color: "from-fuchsia-500 to-purple-600",
+    salary: "₹7 - 36 LPA",
+    growth: "Fast Growth (+22%)",
+    demand: "Very High",
+    description:
+      "Crack UCEED/NID for B.Des or transition from CS/Arts with Figma design systems, user research, and interactive product prototyping.",
+  },
+  {
+    id: "biotech-pharma",
+    title: "Biotechnology & Bio-Researcher",
+    subtitle: "Genomics, Pharma & Clinical R&D",
+    field: "healthcare",
+    level: "postgraduate",
+    color: "from-emerald-500 to-teal-600",
+    salary: "₹6 - 28 LPA",
+    growth: "Steady Growth (+15%)",
+    demand: "High",
+    description:
+      "Pursue B.Tech Biotech, B.Pharm, or BS-MS via IISER/IAT and IIT JAM/GATE into biologics, bioinformatics, and vaccine R&D.",
+  },
+  {
+    id: "cloud-devops-sre",
+    title: "Cloud & DevOps / SRE Engineer",
+    subtitle: "Kubernetes, AWS & Platform Scale",
+    field: "technology",
+    level: "undergraduate",
+    color: "from-sky-500 to-indigo-600",
+    salary: "₹10 - 45 LPA",
+    growth: "Very High (+24%)",
+    demand: "Very High",
+    description:
+      "Automate CI/CD pipelines, distributed infrastructure, observability, and Kubernetes clusters for global SaaS engineering teams.",
+  },
+  {
+    id: "investment-banker-finance",
+    title: "Finance, CA & Investment Banking",
+    subtitle: "Valuation, M&A & FinTech",
+    field: "commerce",
+    level: "undergraduate",
+    color: "from-yellow-600 to-amber-700",
+    salary: "₹10 - 65 LPA",
+    growth: "High Growth (+17%)",
+    demand: "Very High",
+    description:
+      "Combine B.Com (Hons)/BBA (SRCC, NMIMS, Christ), CA/CFA, or MBA (IIM C/L, XLRI) for equity research, PE/VC, and corporate finance.",
+  },
+];
 
 export default function InteractiveCareerMap() {
   const { careerMapData } = useDataStore();
@@ -46,43 +162,33 @@ export default function InteractiveCareerMap() {
   const [selectedLevel, setSelectedLevel] = useState("all");
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
 
-  // Modals & Account Gate State
   const [selectedProfessionForDetail, setSelectedProfessionForDetail] = useState<any | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
-  const [hasStudentAccount, setHasStudentAccount] = useState(() => {
-    try {
-      return !!localStorage.getItem("careermap_student_account");
-    } catch {
-      return false;
-    }
-  });
+
+  const [activeStudent, setActiveStudent] = useState(() => loadActiveStudentProfile());
+  const [targetProfessions, setTargetProfessions] = useState<string[]>(
+    () => loadActiveStudentProfile()?.targetProfessions || []
+  );
+  const [prefsSavedFeedback, setPrefsSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    const syncStudent = () => {
+      const s = loadActiveStudentProfile();
+      setActiveStudent(s);
+      if (s?.targetProfessions && s.targetProfessions.length > 0) {
+        setTargetProfessions(s.targetProfessions);
+      }
+    };
+    window.addEventListener("student-account-updated", syncStudent);
+    return () => window.removeEventListener("student-account-updated", syncStudent);
+  }, []);
 
   const careerFields = [
-    {
-      value: "technology",
-      label: "Technology & Engineering",
-      color: "from-blue-500 to-indigo-500",
-    },
-    {
-      value: "healthcare",
-      label: "Healthcare & Medicine",
-      color: "from-red-500 to-pink-500",
-    },
-    {
-      value: "commerce",
-      label: "Commerce & Banking",
-      color: "from-yellow-500 to-orange-500",
-    },
-    {
-      value: "creative",
-      label: "Creative & Design",
-      color: "from-purple-500 to-pink-500",
-    },
-    {
-      value: "education",
-      label: "Education & Research",
-      color: "from-green-500 to-emerald-500",
-    },
+    { value: "technology", label: "Technology & Engineering", color: "from-blue-500 to-indigo-500" },
+    { value: "healthcare", label: "Healthcare & Biotech", color: "from-red-500 to-pink-500" },
+    { value: "commerce", label: "Commerce, Finance & MBA", color: "from-yellow-500 to-orange-500" },
+    { value: "creative", label: "Creative & Product Design", color: "from-purple-500 to-pink-500" },
+    { value: "education", label: "Law, Civil Services & Edu", color: "from-green-500 to-emerald-500" },
   ];
 
   const educationLevels = [
@@ -92,14 +198,43 @@ export default function InteractiveCareerMap() {
     { value: "professional", label: "Professional Level" },
   ];
 
-  // Generate career nodes from dataset with radial layout
-  const generateCareerNodes = () => {
-    if (!careerMapData) return [];
+  const getCareerSubtitle = (id: string): string => {
+    const subtitles: Record<string, string> = {
+      "software-engineer": "Build Scalable Systems",
+      "data-scientist": "AI & Machine Learning",
+      "chartered-accountant": "Financial Mastery",
+      "medical-doctor": "Heal & Save Lives",
+      "digital-marketer": "Connect Brands & People",
+      "civil-servant": "IAS, IPS & Governance",
+      "graphic-designer": "Visual Storytelling",
+      "teacher-educator": "Shape Future Minds",
+      entrepreneur: "Startups & Leadership",
+    };
+    return subtitles[id] || "High-Impact Career Path";
+  };
 
+  const getCareerField = (stream: string, title = ""): string => {
+    const s = `${stream} ${title}`.toLowerCase();
+    if (s.includes("med") || s.includes("doctor") || s.includes("bio") || s.includes("health")) return "healthcare";
+    if (s.includes("commerce") || s.includes("bank") || s.includes("account") || s.includes("fin")) return "commerce";
+    if (s.includes("art") || s.includes("design") || s.includes("market")) return "creative";
+    if (s.includes("civil") || s.includes("teach") || s.includes("law")) return "education";
+    return "technology";
+  };
+
+  const getGradientFromColor = (color: string): string => {
+    if (color.includes("blue")) return "from-blue-500 to-indigo-600";
+    if (color.includes("green")) return "from-green-500 to-emerald-600";
+    if (color.includes("purple")) return "from-purple-500 to-pink-600";
+    if (color.includes("orange")) return "from-yellow-500 to-orange-600";
+    return "from-blue-500 to-purple-600";
+  };
+
+  const generateCareerNodes = () => {
     const centerNode = {
       id: "center",
       title: "You",
-      subtitle: "Start Your Journey",
+      subtitle: activeStudent?.educationLevel ? activeStudent.educationLevel.split(" ")[0] : "Start Your Journey",
       x: 50,
       y: 50,
       type: "center" as const,
@@ -107,31 +242,20 @@ export default function InteractiveCareerMap() {
       level: "center",
       color: "bg-gradient-to-r from-career-primary to-career-secondary",
       salary: "",
-      growth: "N/A" as const,
-      demand: "N/A" as const,
-      description: "Your starting point for career exploration",
+      growth: "N/A",
+      demand: "N/A",
+      description: "Your central launchpad — click any profession node to explore degrees, exams, and salaries.",
     };
 
-    // Convert careers to nodes with radial positioning
-    const careerNodes = careerMapData.careers.map((career, index) => {
-      const angle = (index * 2 * Math.PI) / careerMapData.careers.length;
-      const radius = 35; // Distance from center
-      const x = 50 + radius * Math.cos(angle);
-      const y = 50 + radius * Math.sin(angle);
-
-      // Get stage color for the career's preferred stream
+    const baseCareers = (careerMapData?.careers || []).map((career) => {
       const stageColor = getStageColor(career.preferred_stream);
-
       return {
         id: career.id,
         title: career.title,
         subtitle: getCareerSubtitle(career.id),
-        x: Math.max(10, Math.min(90, x)),
-        y: Math.max(10, Math.min(90, y)),
-        type: "career" as const,
-        field: getCareerField(career.preferred_stream),
-        level: getCareerLevel(career.preferred_stream),
-        color: `bg-gradient-to-r ${getGradientFromColor(stageColor)}`,
+        field: getCareerField(career.preferred_stream, career.title),
+        level: "undergraduate",
+        color: getGradientFromColor(stageColor),
         salary: (career as any).salary_range_inr || "₹8 - 35 LPA",
         growth: (career as any).growth_projection || "High Growth (+18%)",
         demand: (career as any).market_demand || "High",
@@ -139,135 +263,125 @@ export default function InteractiveCareerMap() {
       };
     });
 
-    return [centerNode, ...careerNodes];
-  };
+    const existingTitles = new Set(baseCareers.map((c) => c.title.toLowerCase()));
+    const mergedList = [
+      ...baseCareers,
+      ...EXTRA_PROFESSIONS.filter((p) => !existingTitles.has(p.title.toLowerCase())),
+    ];
 
-  const getCareerSubtitle = (id: string): string => {
-    const subtitles: { [key: string]: string } = {
-      "software-engineer": "Build the Digital World",
-      "data-scientist": "Unlock Data Insights",
-      "chartered-accountant": "Financial Mastery",
-      "medical-doctor": "Heal & Save Lives",
-      "digital-marketer": "Connect Brands & People",
-      "civil-servant": "Serve the Nation",
-      "graphic-designer": "Visual Storytelling",
-      "teacher-educator": "Shape Future Minds",
-      entrepreneur: "Create Solutions & Value",
-    };
-    return subtitles[id] || "Professional Path";
-  };
+    const positionedNodes = mergedList.map((career, index) => {
+      // Two concentric rings so 14+ professions don't collide in desktop radial universe
+      const isInner = index < 6;
+      const ringCount = isInner ? Math.min(6, mergedList.length) : mergedList.length - 6;
+      const ringIndex = isInner ? index : index - 6;
+      const angle = (ringIndex * 2 * Math.PI) / Math.max(1, ringCount) + (isInner ? 0 : Math.PI / ringCount);
+      const radius = isInner ? 24 : 42;
+      const x = 50 + radius * Math.cos(angle);
+      const y = 50 + radius * Math.sin(angle);
 
-  const getCareerField = (stream: string): string => {
-    if (stream.includes("Science") || stream.includes("Engineering"))
-      return "technology";
-    if (stream.includes("Commerce")) return "commerce";
-    if (stream.includes("Arts") || stream.includes("Design")) return "creative";
-    return "technology";
-  };
+      return {
+        id: career.id,
+        title: career.title,
+        subtitle: career.subtitle,
+        x: Math.max(9, Math.min(91, x)),
+        y: Math.max(10, Math.min(90, y)),
+        type: "career" as const,
+        field: career.field,
+        level: career.level,
+        color: `bg-gradient-to-r ${career.color}`,
+        salary: career.salary,
+        growth: career.growth,
+        demand: career.demand,
+        description: career.description,
+      };
+    });
 
-  const getCareerLevel = (stream: string): string => {
-    return "undergraduate";
-  };
-
-  const getGradientFromColor = (color: string): string => {
-    if (color.includes("blue")) return "from-blue-500 to-indigo-500";
-    if (color.includes("green")) return "from-green-500 to-emerald-500";
-    if (color.includes("purple")) return "from-purple-500 to-pink-500";
-    if (color.includes("orange")) return "from-yellow-500 to-orange-500";
-    return "from-blue-500 to-purple-500";
-  };
-
-  const getDemandColor = (demand: string): string => {
-    switch (demand) {
-      case "Very High":
-        return "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300";
-      case "High":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
-      case "Moderate":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300";
-      default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300";
-    }
+    return [centerNode, ...positionedNodes];
   };
 
   const allNodes = generateCareerNodes();
+  const professionOnlyNodes = allNodes.filter((n) => n.type === "career");
+
+  const isTargetProfession = (title: string) =>
+    targetProfessions.some((tp) => tp.trim().toLowerCase() === title.trim().toLowerCase());
+
+  const toggleTargetProfession = (title: string) => {
+    setPrefsSavedFeedback(false);
+    setTargetProfessions((prev) =>
+      prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]
+    );
+  };
+
+  const handleSaveTargetProfessions = async () => {
+    const active = loadActiveStudentProfile();
+    if (active) {
+      const updated = await saveStudentProfile({
+        ...active,
+        targetProfessions,
+      });
+      setActiveStudent(updated);
+      setPrefsSavedFeedback(true);
+      setTimeout(() => setPrefsSavedFeedback(false), 3000);
+    } else {
+      setPendingGoalSaveDraft({ targetProfessions });
+      setIsAccountModalOpen(true);
+    }
+  };
 
   const filteredNodes = allNodes.filter((node) => {
     if (node.type === "center") return true;
-
     const matchesSearch =
       node.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       node.subtitle?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       node.description?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesField =
-      selectedField === "all" || node.field === selectedField;
-    const matchesLevel =
-      selectedLevel === "all" || node.level === selectedLevel;
-
+    const matchesField = selectedField === "all" || node.field === selectedField;
+    const matchesLevel = selectedLevel === "all" || node.level === selectedLevel;
     return matchesSearch && matchesField && matchesLevel;
   });
 
-  const generatePathways = () => {
-    const pathways = [];
-    const careerNodes = filteredNodes.filter((node) => node.type === "career");
+  const pathways = filteredNodes
+    .filter((node) => node.type === "career")
+    .map((node) => ({
+      from: "center",
+      to: node.id,
+      highlighted: isTargetProfession(node.title),
+    }));
 
-    for (let i = 0; i < careerNodes.length; i++) {
-      pathways.push({
-        from: "center",
-        to: careerNodes[i].id,
-        color: "stroke-career-primary",
-      });
-
-      if (i > 0) {
-        pathways.push({
-          from: careerNodes[i - 1].id,
-          to: careerNodes[i].id,
-          color: "stroke-career-secondary",
-        });
-      }
-    }
-
-    return pathways;
-  };
-
-  const pathways = generatePathways();
+  const selectedPersonalizedNodes = professionOnlyNodes.filter((n) => isTargetProfession(n.title));
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Compact Top Header Bar */}
-      <div className="border-b bg-background/90 backdrop-blur-sm py-4 px-4 sticky top-16 z-20">
+      {/* Top Header Bar */}
+      <div className="border-b bg-background/95 backdrop-blur-sm py-4 px-4">
         <div className="container max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-career-primary to-purple-600 flex items-center justify-center text-white shadow-sm flex-shrink-0">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-career-primary to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
               <MapPin className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
                   Interactive Career Map
                 </h1>
                 <Badge variant="secondary" className="text-[10px] py-0 font-medium">
-                  Visual Universe
+                  {professionOnlyNodes.length} Professions Mapped
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Click any career node to explore step-by-step milestones, top colleges & salary packages.
+                Pick multiple target professions to compare pathways or click any node to open its full roadmap.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {!hasStudentAccount && (
-              <Button
-                size="sm"
-                onClick={() => setIsAccountModalOpen(true)}
-                variant="outline"
-                className="text-xs h-8 border-blue-500/40 text-blue-600 dark:text-blue-400 font-semibold"
-              >
-                <Sparkles className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
-                Sign In to Save Paths
-              </Button>
-            )}
+            <Button
+              size="sm"
+              onClick={() => setIsAccountModalOpen(true)}
+              variant="outline"
+              className="text-xs h-8 border-blue-500/40 text-blue-600 dark:text-blue-400 font-semibold"
+            >
+              <Sparkles className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
+              {activeStudent ? `Synced: ${activeStudent.name || activeStudent.studentId}` : "Sign In to Sync Paths"}
+            </Button>
           </div>
         </div>
       </div>
@@ -275,23 +389,110 @@ export default function InteractiveCareerMap() {
       {/* Main Content */}
       <section className="py-6 px-4">
         <div className="container max-w-7xl mx-auto space-y-6">
+          {/* Multi-Profession Preference Picker & Personalization */}
+          <Card className="border-2 border-blue-200 dark:border-blue-900 bg-gradient-to-r from-blue-50/70 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/30 dark:via-indigo-950/20 dark:to-purple-950/20">
+            <CardContent className="p-4 sm:p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                    <Target className="h-4 w-4 text-blue-600" />
+                    Choose Your Target Professions (Multi-Select)
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {activeStudent?.targetProfessions && activeStudent.targetProfessions.length > 0
+                      ? "Showing your saved multi-profession preferences below. You can add or remove any profession anytime."
+                      : "Not sure about one fixed role? Select 2–4 professions you want to explore and save them to your Student Account."}
+                  </p>
+                </div>
+
+                {targetProfessions.length > 0 && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    {prefsSavedFeedback ? (
+                      <Badge className="bg-emerald-600 text-white text-xs gap-1 py-1 px-2.5">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Preferences Saved
+                      </Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleSaveTargetProfessions}
+                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 gap-1.5"
+                      >
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                        {activeStudent ? "Save Selected Professions" : "Save & Sync via Student Login"}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {professionOnlyNodes.map((prof) => {
+                  const selected = isTargetProfession(prof.title);
+                  return (
+                    <button
+                      key={prof.id}
+                      type="button"
+                      onClick={() => toggleTargetProfession(prof.title)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all flex items-center gap-1 ${
+                        selected
+                          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                          : "bg-background/80 hover:bg-muted text-muted-foreground border-border"
+                      }`}
+                    >
+                      {selected && <CheckCircle2 className="h-3 w-3" />}
+                      {prof.title}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Personalized Multi-Profession Highlights */}
+              {selectedPersonalizedNodes.length > 0 && (
+                <div className="pt-2 border-t border-border/60">
+                  <div className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 text-indigo-600" />
+                    Your Personalized Multi-Profession Roadmap ({selectedPersonalizedNodes.length} Selected)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {selectedPersonalizedNodes.map((node) => (
+                      <div
+                        key={`pref_${node.id}`}
+                        onClick={() => setSelectedProfessionForDetail(node)}
+                        className="p-3 rounded-xl border border-blue-300 dark:border-blue-800 bg-card hover:shadow-md transition-all cursor-pointer space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-xs text-foreground">{node.title}</span>
+                          <Badge className="bg-emerald-600 text-white text-[10px] shrink-0">{node.salary}</Badge>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground line-clamp-2">{node.description}</p>
+                        <div className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+                          Open Milestones & Top Colleges <ArrowRight className="h-3 w-3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Controls Bar */}
           <div className="bg-card p-4 rounded-2xl shadow-sm border space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div className="relative md:col-span-2">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search professions, skills or packages..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 text-xs"
+                  className="pl-9 text-xs h-9"
                 />
               </div>
 
               <div>
                 <Select value={selectedField} onValueChange={setSelectedField}>
-                  <SelectTrigger className="text-xs">
+                  <SelectTrigger className="text-xs h-9">
                     <SelectValue placeholder="All Career Fields" />
                   </SelectTrigger>
                   <SelectContent>
@@ -307,7 +508,7 @@ export default function InteractiveCareerMap() {
 
               <div>
                 <Select value={selectedLevel} onValueChange={setSelectedLevel}>
-                  <SelectTrigger className="text-xs">
+                  <SelectTrigger className="text-xs h-9">
                     <SelectValue placeholder="All Education Levels" />
                   </SelectTrigger>
                   <SelectContent>
@@ -333,16 +534,9 @@ export default function InteractiveCareerMap() {
                     <Compass className="h-4 w-4 text-blue-600" /> Map Navigation Guide
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3 text-xs text-muted-foreground">
-                  <p>
-                    • <strong>Center Node:</strong> Represents your current starting educational level.
-                  </p>
-                  <p>
-                    • <strong>Profession Nodes:</strong> Click on any career node to open the full detailed dossier with milestone roadmap and salary.
-                  </p>
-                  <p>
-                    • <strong>Connecting Paths:</strong> Indicate natural career transitions and multi-disciplinary pathways.
-                  </p>
+                <CardContent className="space-y-2.5 text-xs text-muted-foreground">
+                  <p>• <strong>Multi-Target:</strong> Check 2+ professions above to highlight your personalized links.</p>
+                  <p>• <strong>Profession Dossier:</strong> Click any node or card to open degree path, exams & top colleges.</p>
                 </CardContent>
               </Card>
 
@@ -350,30 +544,41 @@ export default function InteractiveCareerMap() {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-bold">Career Domains</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedField("all")}
+                    className={`w-full text-left px-2 py-1.5 rounded-lg text-xs transition-colors ${
+                      selectedField === "all" ? "bg-muted font-bold text-foreground" : "hover:bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    All Domains ({professionOnlyNodes.length})
+                  </button>
                   {careerFields.map((field) => (
-                    <div
+                    <button
+                      type="button"
                       key={field.value}
                       onClick={() => setSelectedField(field.value)}
-                      className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors text-xs ${
+                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-xs transition-colors ${
                         selectedField === field.value
                           ? "bg-muted font-bold text-foreground"
                           : "hover:bg-muted/50 text-muted-foreground"
                       }`}
                     >
-                      <div className={`w-3 h-3 rounded-full bg-gradient-to-r ${field.color}`} />
+                      <div className={`w-3 h-3 rounded-full bg-gradient-to-r ${field.color} shrink-0`} />
                       <span>{field.label}</span>
-                    </div>
+                    </button>
                   ))}
                 </CardContent>
               </Card>
             </div>
 
-            {/* Interactive Map Canvas */}
-            <div className="lg:col-span-3">
-              <Card className="border shadow-xl overflow-hidden">
+            {/* Interactive Map Canvas (Desktop/Tablet) + Clean Card Grid (All screens, primary on Mobile) */}
+            <div className="lg:col-span-3 space-y-6">
+              {/* Visual Universe hidden on narrow phones (< 768px) to avoid node collisions */}
+              <Card className="hidden md:block border shadow-xl overflow-hidden">
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <CardTitle className="flex items-center gap-2 text-base font-bold">
                       <MapPin className="h-4 w-4 text-blue-600" />
                       Visual Career Universe
@@ -384,8 +589,7 @@ export default function InteractiveCareerMap() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <div className="relative h-[620px] bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 overflow-hidden border-t">
-                    {/* SVG Connecting Lines */}
+                  <div className="relative h-[660px] bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 overflow-hidden border-t">
                     <svg className="absolute inset-0 w-full h-full pointer-events-none">
                       {pathways.map((path, index) => {
                         const fromNode = filteredNodes.find((n) => n.id === path.from);
@@ -399,91 +603,124 @@ export default function InteractiveCareerMap() {
                             y1={`${fromNode.y}%`}
                             x2={`${toNode.x}%`}
                             y2={`${toNode.y}%`}
-                            className={`${path.color} stroke-2 opacity-30`}
-                            strokeDasharray="5,5"
+                            className={
+                              path.highlighted
+                                ? "stroke-amber-500 stroke-[3] opacity-80"
+                                : "stroke-career-primary stroke-2 opacity-25"
+                            }
+                            strokeDasharray={path.highlighted ? undefined : "5,5"}
                           />
                         );
                       })}
                     </svg>
 
-                    {/* Nodes */}
-                    {filteredNodes.map((node) => (
-                      <div
-                        key={node.id}
-                        className="absolute transform -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-all duration-300 hover:scale-110 hover:z-20"
-                        style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                        onMouseEnter={() => setHoveredNode(node.id)}
-                        onMouseLeave={() => setHoveredNode(null)}
-                        onClick={() => {
-                          if (node.type !== "center") {
-                            setSelectedProfessionForDetail(node);
-                          }
-                        }}
-                      >
-                        {/* Hover Tooltip Pill directly above node */}
-                        {hoveredNode === node.id && node.type !== "center" && (
-                          <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap bg-slate-900/95 dark:bg-slate-800/95 text-white text-[10px] font-semibold py-1 px-2.5 rounded-full shadow-lg border border-slate-700 pointer-events-none flex items-center gap-1.5 animate-in fade-in-50 zoom-in-95 duration-100">
-                            <Sparkles className="h-3 w-3 text-amber-400" />
-                            <span>{node.title}</span>
-                            <span className="opacity-50">•</span>
-                            <span className="text-emerald-400">{node.salary}</span>
-                            <span className="opacity-50">•</span>
-                            <span className="text-blue-300">Click to open dossier →</span>
-                          </div>
-                        )}
-
+                    {filteredNodes.map((node) => {
+                      const highlighted = node.type === "career" && isTargetProfession(node.title);
+                      return (
                         <div
-                          className={`relative ${node.color} text-white rounded-xl p-3.5 shadow-lg min-w-[170px] text-center select-none ${
-                            node.type === "center"
-                              ? "w-20 h-20 flex items-center justify-center rounded-2xl"
-                              : ""
-                          }`}
+                          key={node.id}
+                          className="absolute transform -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-all duration-200 hover:scale-110 hover:z-20"
+                          style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                          onMouseEnter={() => setHoveredNode(node.id)}
+                          onMouseLeave={() => setHoveredNode(null)}
+                          onClick={() => {
+                            if (node.type !== "center") {
+                              setSelectedProfessionForDetail(node);
+                            }
+                          }}
                         >
-                          {node.type === "center" ? (
-                            <div>
-                              <div className="text-xl font-black">You</div>
-                              <div className="text-[10px] opacity-80">Start Here</div>
-                            </div>
-                          ) : (
-                            <div>
-                              <h3 className="font-bold text-xs">{node.title}</h3>
-                              <p className="text-[10px] opacity-80 line-clamp-1">{node.subtitle}</p>
-                              {node.salary && (
-                                <div className="text-[10px] mt-1 bg-white/20 backdrop-blur-sm rounded px-1.5 py-0.5 font-semibold">
-                                  {node.salary}
-                                </div>
-                              )}
+                          {hoveredNode === node.id && node.type !== "center" && (
+                            <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap bg-slate-900/95 text-white text-[10px] font-semibold py-1 px-2.5 rounded-full shadow-lg border border-slate-700 pointer-events-none flex items-center gap-1.5">
+                              <Sparkles className="h-3 w-3 text-amber-400" />
+                              <span>{node.title}</span>
+                              <span className="opacity-50">•</span>
+                              <span className="text-emerald-400">{node.salary}</span>
                             </div>
                           )}
 
-                          {node.type === "center" && (
-                            <div className="absolute inset-0 rounded-2xl animate-ping bg-white/20 pointer-events-none" />
-                          )}
+                          <div
+                            className={`relative ${node.color} text-white rounded-xl p-2.5 shadow-lg text-center select-none ${
+                              node.type === "center"
+                                ? "w-20 h-20 flex items-center justify-center rounded-2xl"
+                                : "w-[138px]"
+                            } ${highlighted ? "ring-4 ring-amber-400 shadow-amber-500/30" : ""}`}
+                          >
+                            {node.type === "center" ? (
+                              <div>
+                                <div className="text-lg font-black">You</div>
+                                <div className="text-[10px] opacity-85 line-clamp-1">{node.subtitle}</div>
+                              </div>
+                            ) : (
+                              <div>
+                                <h3 className="font-bold text-[11px] leading-tight line-clamp-2">{node.title}</h3>
+                                {node.salary && (
+                                  <div className="text-[10px] mt-1 bg-white/20 rounded px-1.5 py-0.5 font-semibold">
+                                    {node.salary}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Responsive Card Directory of All Filtered Professions */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-foreground">
+                    All Career Profiles ({filteredNodes.filter((n) => n.type === "career").length})
+                  </h2>
+                  <span className="text-[11px] text-muted-foreground">Tap any card for milestones & salary</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {filteredNodes
+                    .filter((n) => n.type === "career")
+                    .map((node) => {
+                      const highlighted = isTargetProfession(node.title);
+                      return (
+                        <Card
+                          key={`card_${node.id}`}
+                          onClick={() => setSelectedProfessionForDetail(node)}
+                          className={`cursor-pointer transition-all hover:shadow-md ${
+                            highlighted ? "border-2 border-blue-500 bg-blue-50/40 dark:bg-blue-950/20" : ""
+                          }`}
+                        >
+                          <CardContent className="p-4 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="font-bold text-xs sm:text-sm text-foreground">{node.title}</div>
+                              <Badge variant="secondary" className="text-[10px] shrink-0">
+                                {node.salary}
+                              </Badge>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground line-clamp-2">{node.description}</p>
+                            <div className="flex items-center justify-between pt-1 text-[11px]">
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{node.growth}</span>
+                              <span className="text-blue-600 dark:text-blue-400 font-medium">View Dossier →</span>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Profession Detail Modal */}
       <ProfessionDetailModal
         isOpen={!!selectedProfessionForDetail}
         onClose={() => setSelectedProfessionForDetail(null)}
         profession={selectedProfessionForDetail}
       />
 
-      {/* Student Account Modal */}
       <StudentAccountModal
         isOpen={isAccountModalOpen}
-        onClose={() => {
-          setIsAccountModalOpen(false);
-          setHasStudentAccount(!!localStorage.getItem("careermap_student_account"));
-        }}
+        onClose={() => setIsAccountModalOpen(false)}
       />
     </div>
   );

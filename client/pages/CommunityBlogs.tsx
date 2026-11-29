@@ -11,6 +11,9 @@ import {
   likeBlogPost,
   likeBlogComment,
 } from "@/lib/blogs-dataset";
+import { getLocalizedBlogPost } from "@/lib/blogs-translations";
+import { useDataStore } from "@/lib/data-service";
+import { loadActiveStudentProfile } from "@/lib/student-account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,13 +40,13 @@ import {
   ArrowLeft,
 } from "lucide-react";
 
-const CATEGORIES: { id: BlogCategory | "all"; label: string }[] = [
-  { id: "all", label: "All Insights" },
-  { id: "choosing_courses", label: "Course Selection" },
-  { id: "college_life", label: "College Life Realities" },
-  { id: "hostel_facilities", label: "Hostel & Facilities" },
-  { id: "nep_updates", label: "NEP 2020 Updates" },
-  { id: "career_realities", label: "Career Realities" },
+const CATEGORIES: { id: BlogCategory | "all"; labelKey: string; fallbackLabel: string }[] = [
+  { id: "all", labelKey: "blog_cat_all", fallbackLabel: "All Insights" },
+  { id: "choosing_courses", labelKey: "blog_cat_choosing_courses", fallbackLabel: "Course Selection" },
+  { id: "college_life", labelKey: "blog_cat_college_life", fallbackLabel: "College Life Realities" },
+  { id: "hostel_facilities", labelKey: "blog_cat_hostel_facilities", fallbackLabel: "Hostel & Facilities" },
+  { id: "nep_updates", labelKey: "blog_cat_nep_updates", fallbackLabel: "NEP 2020 Updates" },
+  { id: "career_realities", labelKey: "blog_cat_career_realities", fallbackLabel: "Career Realities" },
 ];
 
 const renderRichInline = (line: string, keyPrefix: string) => {
@@ -92,6 +95,7 @@ const renderRichInline = (line: string, keyPrefix: string) => {
 export default function CommunityBlogs() {
   const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
+  const { currentLanguage, getText } = useDataStore();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -111,16 +115,13 @@ export default function CommunityBlogs() {
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
 
-  const getStoredStudent = () => {
-    try {
-      const raw = localStorage.getItem("careermap_student_account");
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignore
-    }
-    return null;
-  };
-  const storedStudent = getStoredStudent();
+  const [storedStudent, setStoredStudent] = useState(() => loadActiveStudentProfile());
+
+  useEffect(() => {
+    const syncStudent = () => setStoredStudent(loadActiveStudentProfile());
+    window.addEventListener("student-account-updated", syncStudent);
+    return () => window.removeEventListener("student-account-updated", syncStudent);
+  }, []);
 
   useEffect(() => {
     const loaded = loadBlogPosts();
@@ -133,13 +134,15 @@ export default function CommunityBlogs() {
     }
   }, [slug]);
 
+  const displayPost = selectedPost ? getLocalizedBlogPost(selectedPost, currentLanguage) : null;
+
   useEffect(() => {
-    if (selectedPost) {
-      document.title = `${selectedPost.title} | CareerMap`;
+    if (displayPost) {
+      document.title = `${displayPost.title} | CareerMap`;
     } else {
-      document.title = "College & Career Guides, Honest Campus Reviews & Blogs | CareerMap";
+      document.title = `${getText("blog_hub_title")} | CareerMap`;
     }
-  }, [selectedPost]);
+  }, [displayPost, currentLanguage, getText]);
 
   const refreshPosts = () => {
     const updated = loadBlogPosts();
@@ -150,14 +153,20 @@ export default function CommunityBlogs() {
     }
   };
 
-  const filteredPosts = posts.filter((post) => {
-    const matchCat = selectedCategory === "all" || post.category === selectedCategory;
-    const matchSearch =
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchCat && matchSearch;
-  });
+  const filteredPosts = posts
+    .map((raw) => ({ raw, loc: getLocalizedBlogPost(raw, currentLanguage) }))
+    .filter(({ raw, loc }) => {
+      const matchCat = selectedCategory === "all" || raw.category === selectedCategory;
+      const q = searchQuery.toLowerCase();
+      const matchSearch =
+        !q ||
+        raw.title.toLowerCase().includes(q) ||
+        raw.summary.toLowerCase().includes(q) ||
+        loc.title.toLowerCase().includes(q) ||
+        loc.summary.toLowerCase().includes(q) ||
+        raw.tags.some((t) => t.toLowerCase().includes(q));
+      return matchCat && matchSearch;
+    });
 
   const handlePublishPost = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,7 +194,7 @@ export default function CommunityBlogs() {
           ...existing,
           title: title.trim(),
           category,
-          categoryLabel: catObj?.label || "Insight",
+          categoryLabel: catObj?.fallbackLabel || "Insight",
           summary: summary.trim() || title.trim(),
           content: content.trim(),
           tags: tags.length > 0 ? tags : existing.tags,
@@ -197,7 +206,7 @@ export default function CommunityBlogs() {
       createBlogPost({
         title: title.trim(),
         category,
-        categoryLabel: catObj?.label || "Insight",
+        categoryLabel: catObj?.fallbackLabel || "Insight",
         summary: summary.trim() || title.trim(),
         content: content.trim(),
         authorName: storedStudent.name || "Student Contributor",
@@ -287,7 +296,7 @@ export default function CommunityBlogs() {
       {/* SEO Title & Description */}
       <div className="container max-w-5xl mx-auto px-4 space-y-6">
         {/* Detail View of a Single Post */}
-        {selectedPost ? (
+        {displayPost && selectedPost ? (
           <div className="space-y-6">
             <Button
               variant="ghost"
@@ -298,31 +307,31 @@ export default function CommunityBlogs() {
               }}
               className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to All Articles
+              <ArrowLeft className="h-4 w-4" /> {getText("blog_back")}
             </Button>
 
-            <article className="p-6 md:p-8 rounded-2xl border border-border bg-card/90 shadow-sm space-y-6">
+            <article className="p-4 sm:p-6 md:p-8 rounded-2xl border border-border bg-card/90 shadow-sm space-y-6">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-blue-600 text-white text-xs">{selectedPost.categoryLabel}</Badge>
+                  <Badge className="bg-blue-600 text-white text-xs">{displayPost.categoryLabel}</Badge>
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> {selectedPost.readingTimeMinutes} min read
+                    <Clock className="h-3 w-3" /> {displayPost.readingTimeMinutes} {getText("blog_min_read")}
                   </span>
-                  <span className="text-xs text-muted-foreground">• {selectedPost.date}</span>
+                  <span className="text-xs text-muted-foreground">• {displayPost.date}</span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-black text-foreground leading-snug">
-                  {selectedPost.title}
+                <h1 className="text-xl sm:text-3xl font-black text-foreground leading-snug">
+                  {displayPost.title}
                 </h1>
 
-                <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/60">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-sm">
-                      {selectedPost.authorName.charAt(0)}
+                    <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-sm shrink-0">
+                      {displayPost.authorName.charAt(0)}
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-foreground">{selectedPost.authorName}</div>
-                      <div className="text-[11px] text-muted-foreground">{selectedPost.authorRole}</div>
+                      <div className="font-bold text-xs text-foreground">{displayPost.authorName}</div>
+                      <div className="text-[11px] text-muted-foreground">{displayPost.authorRole}</div>
                     </div>
                   </div>
 
@@ -335,7 +344,7 @@ export default function CommunityBlogs() {
                       className="gap-1.5 text-xs h-8"
                     >
                       <ThumbsUp className="h-3.5 w-3.5 text-blue-600" />
-                      <span>{selectedPost.likes} Likes</span>
+                      <span>{displayPost.likes} {getText("blog_likes")}</span>
                     </Button>
 
                     {storedStudent && (storedStudent.email === selectedPost.authorEmail || storedStudent.name === selectedPost.authorName) && (
@@ -345,7 +354,7 @@ export default function CommunityBlogs() {
                         onClick={() => handleEditClick(selectedPost)}
                         className="text-xs h-8 text-indigo-600 hover:text-indigo-700"
                       >
-                        <Edit className="h-3.5 w-3.5 mr-1" /> Edit
+                        <Edit className="h-3.5 w-3.5 mr-1" /> {getText("blog_edit")}
                       </Button>
                     )}
                   </div>
@@ -354,7 +363,7 @@ export default function CommunityBlogs() {
 
               {/* Main Content Body with Clickable City & Institute Links */}
               <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 leading-relaxed text-sm border-t border-b border-border/60 py-6 space-y-3">
-                {selectedPost.content.split("\n").map((line, i) =>
+                {displayPost.content.split("\n").map((line, i) =>
                   line.trim() === "" ? (
                     <div key={i} className="h-2" />
                   ) : (
@@ -368,7 +377,7 @@ export default function CommunityBlogs() {
               {/* Tags */}
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <Tag className="h-3.5 w-3.5 text-muted-foreground mr-1" />
-                {selectedPost.tags.map((tag) => (
+                {displayPost.tags.map((tag) => (
                   <Badge key={tag} variant="secondary" className="text-[11px]">
                     #{tag}
                   </Badge>
@@ -377,11 +386,11 @@ export default function CommunityBlogs() {
             </article>
 
             {/* Comments & Discussion Tree */}
-            <div className="p-6 md:p-8 rounded-2xl border border-border bg-card/90 space-y-6">
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl border border-border bg-card/90 space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-blue-600" />
-                  Community Discussion ({selectedPost.comments.length})
+                  {getText("blog_discussion")} ({selectedPost.comments.length})
                 </h3>
               </div>
 
@@ -391,20 +400,20 @@ export default function CommunityBlogs() {
                   <Textarea
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Share your thoughts, experiences or questions on this article..."
+                    placeholder={getText("blog_comment_placeholder")}
                     className="text-xs min-h-[70px]"
                     required
                   />
                   <div className="flex justify-end">
                     <Button type="submit" size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5">
-                      <Send className="h-3.5 w-3.5" /> Post Comment
+                      <Send className="h-3.5 w-3.5" /> {getText("blog_post_comment")}
                     </Button>
                   </div>
                 </form>
               ) : (
                 <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 text-center space-y-2">
                   <p className="text-xs text-muted-foreground">
-                    Sign in with your student account to join the discussion and ask questions.
+                    {getText("blog_signin_comment")}
                   </p>
                   <Button
                     type="button"
@@ -412,7 +421,7 @@ export default function CommunityBlogs() {
                     onClick={() => window.dispatchEvent(new CustomEvent("open-student-account-modal"))}
                     className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5"
                   >
-                    <User className="h-3.5 w-3.5" /> Login / Register with Student Account
+                    <User className="h-3.5 w-3.5" /> {getText("blog_login_register")}
                   </Button>
                 </div>
               )}
@@ -421,7 +430,7 @@ export default function CommunityBlogs() {
               <div className="space-y-4 pt-2">
                 {selectedPost.comments.length === 0 ? (
                   <div className="text-center py-8 text-xs text-muted-foreground italic">
-                    No comments yet. Start the conversation!
+                    {getText("blog_no_comments")}
                   </div>
                 ) : (
                   selectedPost.comments.map((comment) => (
@@ -503,17 +512,17 @@ export default function CommunityBlogs() {
           /* List & Hub View */
           <div className="space-y-6">
             {/* Header Banner */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-blue-900/90 via-indigo-900/90 to-purple-900/90 text-white shadow-lg">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-blue-900/90 via-indigo-900/90 to-purple-900/90 text-white shadow-lg">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <Badge className="bg-white/20 text-white border-white/30 text-[10px]">Community Hub</Badge>
-                  <span className="text-xs text-blue-200">Authentic Student Voices & Policies</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-white/20 text-white border-white/30 text-[10px]">{getText("blog_hub_badge")}</Badge>
+                  <span className="text-xs text-blue-200">{getText("blog_hub_subtitle_badge")}</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  CareerMap Student Articles & Blogs
+                <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug sm:leading-tight">
+                  {getText("blog_hub_title")}
                 </h1>
                 <p className="text-xs text-blue-100 max-w-xl leading-relaxed">
-                  Real campus insights, course selection dilemmas, hostel truths, and National Education Policy updates written by verified students and educational researchers.
+                  {getText("blog_hub_desc")}
                 </p>
               </div>
 
@@ -526,10 +535,10 @@ export default function CommunityBlogs() {
                   setIsCreating(!isCreating);
                   setEditingPostId(null);
                 }}
-                className="bg-white text-blue-900 hover:bg-blue-50 font-bold text-xs gap-1.5 h-9 flex-shrink-0"
+                className="bg-white text-blue-900 hover:bg-blue-50 font-bold text-xs gap-1.5 h-9 flex-shrink-0 w-full md:w-auto"
               >
                 <Plus className="h-4 w-4" />
-                {isCreating ? "Cancel" : "Write an Article"}
+                {isCreating ? getText("blog_cancel") : getText("blog_write_article")}
               </Button>
             </div>
 
@@ -634,7 +643,7 @@ export default function CommunityBlogs() {
                           : "bg-card hover:bg-muted text-muted-foreground border-border"
                       }`}
                     >
-                      {cat.label}
+                      {getText(cat.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -645,7 +654,7 @@ export default function CommunityBlogs() {
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search articles by title or tag..."
+                    placeholder={getText("blog_search_placeholder")}
                     className="text-xs h-8 pl-8"
                   />
                 </div>
@@ -654,45 +663,45 @@ export default function CommunityBlogs() {
 
             {/* Articles Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredPosts.map((post) => (
+              {filteredPosts.map(({ raw, loc }) => (
                 <Card
-                  key={post.id}
+                  key={raw.id}
                   onClick={() => {
-                    setSelectedPost(post);
-                    navigate(`/blogs/${post.slug}`);
+                    setSelectedPost(raw);
+                    navigate(`/blogs/${raw.slug}`);
                   }}
                   className="group cursor-pointer border border-border/80 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between bg-card/90"
                 >
                   <CardHeader className="p-5 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <Badge variant="secondary" className="text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                        {post.categoryLabel}
+                        {loc.categoryLabel}
                       </Badge>
                       <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {post.readingTimeMinutes}m
+                        <Clock className="h-3 w-3" /> {loc.readingTimeMinutes}m
                       </span>
                     </div>
 
-                    <CardTitle className="text-sm font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
-                      {post.title}
+                    <CardTitle className="text-sm font-bold leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+                      {loc.title}
                     </CardTitle>
 
                     <CardDescription className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
-                      {post.summary}
+                      {loc.summary}
                     </CardDescription>
                   </CardHeader>
 
                   <CardContent className="p-5 pt-0 border-t border-border/40 mt-auto">
                     <div className="flex items-center justify-between text-xs text-muted-foreground pt-3">
                       <div className="truncate max-w-[140px]">
-                        <span className="font-semibold text-foreground text-[11px]">{post.authorName}</span>
+                        <span className="font-semibold text-foreground text-[11px]">{loc.authorName}</span>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1">
-                          <ThumbsUp className="h-3 w-3" /> {post.likes}
+                          <ThumbsUp className="h-3 w-3" /> {loc.likes}
                         </span>
                         <span className="flex items-center gap-1">
-                          <MessageSquare className="h-3 w-3" /> {post.comments.length}
+                          <MessageSquare className="h-3 w-3" /> {loc.comments.length}
                         </span>
                       </div>
                     </div>
@@ -703,7 +712,7 @@ export default function CommunityBlogs() {
 
             {filteredPosts.length === 0 && (
               <div className="text-center py-12 border rounded-xl bg-card text-xs text-muted-foreground">
-                No articles found matching "{searchQuery}". Be the first to publish one!
+                {getText("blog_empty_search")}
               </div>
             )}
           </div>

@@ -12,6 +12,10 @@ import {
   StudentRecommendation,
   OwnershipType,
   InstitutionCategory,
+  getInstituteHeroImage,
+  getOwnershipBadgeLabel,
+  hasVerifiedWhatsapp,
+  resolveAssetUrl,
 } from "@/lib/institutes-dataset";
 import InstituteDetailModal from "@/components/institutes/InstituteDetailModal";
 import AuditBookingModal from "@/components/institutes/AuditBookingModal";
@@ -53,22 +57,36 @@ const COMPREHENSIVE_CITIES = [
   "New Delhi",
   "Noida",
   "Greater Noida",
+  "Gurgaon",
   "Lucknow",
   "Kanpur",
   "Varanasi",
+  "Mirzapur",
   "Prayagraj",
   "Dehradun",
+  "Roorkee",
   "Pune",
   "Mumbai",
+  "Goa",
   "Bangalore",
   "Hyderabad",
   "Chennai",
+  "Kochi",
+  "Kozhikode",
   "Kolkata",
   "Jaipur",
   "Chandigarh",
   "Patna",
-  "Vellore",
+  "Ranchi",
+  "Jamshedpur",
+  "Dhanbad",
+  "Indore",
   "Bhopal",
+  "Jammu",
+  "Srinagar",
+  "Guwahati",
+  "Silchar",
+  "Vellore",
   "Abroad (USA / UK / Global)",
 ];
 
@@ -78,24 +96,39 @@ const CITY_SLUG_MAP: Record<string, string> = {
   "delhi-ncr": "New Delhi",
   noida: "Noida",
   "greater-noida": "Greater Noida",
+  gurgaon: "Gurgaon",
+  gurugram: "Gurgaon",
   lucknow: "Lucknow",
   kanpur: "Kanpur",
   varanasi: "Varanasi",
+  mirzapur: "Mirzapur",
   prayagraj: "Prayagraj",
   allahabad: "Prayagraj",
   dehradun: "Dehradun",
+  roorkee: "Roorkee",
   pune: "Pune",
   mumbai: "Mumbai",
+  goa: "Goa",
   bangalore: "Bangalore",
   bengaluru: "Bangalore",
   hyderabad: "Hyderabad",
   chennai: "Chennai",
+  kochi: "Kochi",
+  kozhikode: "Kozhikode",
   kolkata: "Kolkata",
   jaipur: "Jaipur",
   chandigarh: "Chandigarh",
   patna: "Patna",
-  vellore: "Vellore",
+  ranchi: "Ranchi",
+  jamshedpur: "Jamshedpur",
+  dhanbad: "Dhanbad",
+  indore: "Indore",
   bhopal: "Bhopal",
+  jammu: "Jammu",
+  srinagar: "Srinagar",
+  guwahati: "Guwahati",
+  silchar: "Silchar",
+  vellore: "Vellore",
 };
 
 export default function InstitutesDirectory() {
@@ -115,7 +148,7 @@ export default function InstitutesDirectory() {
   const [auditOnly, setAuditOnly] = useState<boolean>(false);
   const [maxFee, setMaxFee] = useState<number>(0);
   const [sortBy, setSortBy] = useState<"rank" | "fee_low" | "placement" | "rating">("rank");
-  const [visibleCount, setVisibleCount] = useState<number>(9);
+  const [visibleCount, setVisibleCount] = useState<number>(18);
 
   // Comparison State (Array of selected institute IDs)
   const [comparedInstitutes, setComparedInstitutes] = useState<string[]>([]);
@@ -498,12 +531,12 @@ export default function InstitutesDirectory() {
             </div>
 
             {/* Category Filter */}
-            <div className="flex items-center gap-1 w-full lg:w-auto">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
               <Button
                 variant={selectedType === "all" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("all")}
-                className="text-xs flex-1 lg:flex-none h-10"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none h-9 sm:h-10 px-2.5"
               >
                 All ({allInstitutes.length})
               </Button>
@@ -511,17 +544,17 @@ export default function InstitutesDirectory() {
                 variant={selectedType === "school" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("school")}
-                className="text-xs flex-1 lg:flex-none gap-1.5 h-10"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-9 sm:h-10 px-2.5"
               >
-                <School className="h-3.5 w-3.5" /> Schools ({allInstitutes.filter((i) => i.type === "school").length})
+                <School className="h-3.5 w-3.5 shrink-0" /> Schools ({allInstitutes.filter((i) => i.type === "school").length})
               </Button>
               <Button
                 variant={selectedType === "college" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("college")}
-                className="text-xs flex-1 lg:flex-none gap-1.5 h-10"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-9 sm:h-10 px-2.5"
               >
-                <Building className="h-3.5 w-3.5" /> Colleges ({allInstitutes.filter((i) => i.type === "college").length})
+                <Building className="h-3.5 w-3.5 shrink-0" /> Colleges ({allInstitutes.filter((i) => i.type === "college").length})
               </Button>
             </div>
           </div>
@@ -703,13 +736,18 @@ export default function InstitutesDirectory() {
                 {/* Top Card Image & Badge Overlay */}
                 <div className="relative aspect-[16/9] bg-muted overflow-hidden">
                   <img
-                    src={inst.photos[0]?.url || "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80"}
+                    src={getInstituteHeroImage(inst)}
                     alt={inst.name}
+                    loading="lazy"
+                    onError={(e) => {
+                      const fallback = resolveAssetUrl();
+                      if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                    }}
                     className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
-                  {/* Top Badges */}
+                  {/* Top Badges — Single clean ownership badge */}
                   <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1 flex-wrap">
                     <div className="flex items-center gap-1">
                       <Badge
@@ -719,14 +757,9 @@ export default function InstitutesDirectory() {
                       >
                         {isSchool ? "School" : "College"}
                       </Badge>
-                      <Badge className="bg-black/60 backdrop-blur-md text-white text-[10px]">
-                        {inst.institutionCategory === "government" ? "Govt" : "Private"}
+                      <Badge className="bg-black/65 backdrop-blur-md text-white text-[10px]">
+                        {getOwnershipBadgeLabel(inst)}
                       </Badge>
-                      {inst.ownershipType && (
-                        <Badge className="bg-blue-600/70 backdrop-blur-md text-white text-[10px] uppercase">
-                          {inst.ownershipType.replace("_", " ")}
-                        </Badge>
-                      )}
                     </div>
                     <div className="flex gap-1">
                       {inst.boards?.map((b) => (
@@ -868,22 +901,28 @@ export default function InstitutesDirectory() {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
-                      <a
-                        href={`tel:${inst.contact.phone}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="hover:text-blue-600 inline-flex items-center gap-1"
-                      >
-                        <Phone className="h-3 w-3" /> Call
-                      </a>
-                      <a
-                        href={`https://wa.me/${inst.contact.whatsapp.replace(/[^0-9]/g, "")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="hover:text-emerald-600 inline-flex items-center gap-1 text-emerald-600"
-                      >
-                        <MessageCircle className="h-3 w-3" /> WhatsApp
-                      </a>
+                      {inst.contact.phone ? (
+                        <a
+                          href={`tel:${inst.contact.phone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:text-blue-600 inline-flex items-center gap-1"
+                        >
+                          <Phone className="h-3 w-3" /> Call
+                        </a>
+                      ) : (
+                        <span className="text-[10px] opacity-60">Phone N/A</span>
+                      )}
+                      {hasVerifiedWhatsapp(inst.contact.whatsapp, inst.contact.phone) && (
+                        <a
+                          href={`https://wa.me/${inst.contact.whatsapp.replace(/[^0-9]/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:text-emerald-600 inline-flex items-center gap-1 text-emerald-600"
+                        >
+                          <MessageCircle className="h-3 w-3" /> WhatsApp
+                        </a>
+                      )}
                       <a
                         href={inst.website}
                         target="_blank"
@@ -907,10 +946,10 @@ export default function InstitutesDirectory() {
             <Button
               variant="outline"
               size="lg"
-              onClick={() => setVisibleCount((prev) => prev + 9)}
+              onClick={() => setVisibleCount((prev) => prev + 30)}
               className="text-xs px-8"
             >
-              Load More Institutions ({filteredInstitutes.length - visibleCount} remaining)
+              Load More Institutions ({filteredInstitutes.length - visibleCount} remaining — shows +30)
             </Button>
           </div>
         )}

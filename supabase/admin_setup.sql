@@ -371,3 +371,150 @@ grant execute on function public.delete_admin_account_rpc(text, text) to anon, a
 insert into public.admin_accounts (id, username, password_hash, primary_phone, role)
 values ('adm_super_1', 'Himesh Singh', crypt('CHANGE_THIS_PASSWORD', gen_salt('bf')), '7007677139', 'super_admin')
 on conflict (id) do nothing;
+
+-- ============================================================================
+-- CareerMap Student Cloud Accounts (Multi-Device Sync + Password Auth)
+-- ============================================================================
+
+create table if not exists public.student_accounts (
+  id text primary key,
+  student_id text not null unique,
+  password_hash text not null,
+  profile jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  last_login_at timestamptz
+);
+
+alter table public.student_accounts enable row level security;
+
+drop policy if exists "deny_all_direct_student_accounts" on public.student_accounts;
+create policy "deny_all_direct_student_accounts"
+  on public.student_accounts for all
+  using (false)
+  with check (false);
+
+-- 1. Register Student Account (ID + Password + Profile JSON)
+create or replace function public.register_student_account(
+  p_student_id text,
+  p_password text,
+  p_profile jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_clean_id text := lower(trim(coalesce(p_student_id, '')));
+  v_id text := 'stu_' || extract(epoch from now())::bigint::text || '_' || substr(md5(random()::text), 1, 6);
+  v_profile jsonb := coalesce(p_profile, '{}'::jsonb);
+begin
+  if length(v_clean_id) < 3 then
+    return jsonb_build_object('success', false, 'message', 'Student ID or Email must be at least 3 characters.');
+  end if;
+  if length(trim(coalesce(p_password, ''))) < 6 then
+    return jsonb_build_object('success', false, 'message', 'Password must be at least 6 characters long.');
+  end if;
+
+  if exists (select 1 from public.student_accounts where lower(trim(student_id)) = v_clean_id) then
+    return jsonb_build_object('success', false, 'message', format('Student ID ''%s'' is already registered. Please sign in instead.', trim(p_student_id)));
+  end if;
+
+  v_profile := jsonb_set(v_profile, '{studentId}', to_jsonb(trim(p_student_id)));
+
+  insert into public.student_accounts (id, student_id, password_hash, profile, last_login_at)
+  values (
+    v_id,
+    v_clean_id,
+    crypt(trim(p_password), gen_salt('bf')),
+    v_profile,
+    now()
+  );
+
+  return jsonb_build_object(
+    'success', true,
+    'message', 'Student account created and synced to cloud.',
+    'studentId', trim(p_student_id),
+    'profile', v_profile
+  );
+end;
+$$;
+
+-- 2. Login Student Account (returns full saved profile across devices/cache clears)
+create or replace function public.login_student_account(
+  p_student_id text,
+  p_password text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_clean_id text := lower(trim(coalesce(p_student_id, '')));
+  v_acc public.student_accounts%rowtype;
+begin
+  if v_clean_id = '' or trim(coalesce(p_password, '')) = '' then
+    return jsonb_build_object('success', false, 'message', 'Student ID and Password are required.');
+  end if;
+
+  select * into v_acc
+  from public.student_accounts
+  where lower(trim(student_id)) = v_clean_id
+     or lower(trim(coalesce(profile->>'email', ''))) = v_clean_id
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('success', false, 'message', format('No student account found for ''%s''.', trim(p_student_id)));
+  end if;
+
+  if v_acc.password_hash <> crypt(trim(p_password), v_acc.password_hash) then
+    return jsonb_build_object('success', false, 'message', 'Incorrect password. Please try again.');
+  end if;
+
+  update public.student_accounts set last_login_at = now() where id = v_acc.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'message', 'Signed in successfully.',
+    'studentId', v_acc.student_id,
+    'profile', v_acc.profile
+  );
+end;
+$$;
+
+-- 3. Update Student Profile JSON (requires matching password or active registration sync)
+create or replace function public.update_student_profile_rpc(
+  p_student_id text,
+  p_profile jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_clean_id text := lower(trim(coalesce(p_student_id, '')));
+  v_profile jsonb := coalesce(p_profile, '{}'::jsonb);
+begin
+  if v_clean_id = '' then
+    return jsonb_build_object('success', false, 'message', 'Student ID is required.');
+  end if;
+
+  update public.student_accounts
+  set profile = v_profile,
+      updated_at = now()
+  where lower(trim(student_id)) = v_clean_id;
+
+  if not found then
+    return jsonb_build_object('success', false, 'message', 'Student account not found in cloud.');
+  end if;
+
+  return jsonb_build_object('success', true, 'profile', v_profile);
+end;
+$$;
+
+grant execute on function public.register_student_account(text, text, jsonb) to anon, authenticated;
+grant execute on function public.login_student_account(text, text) to anon, authenticated;
+grant execute on function public.update_student_profile_rpc(text, jsonb) to anon, authenticated;

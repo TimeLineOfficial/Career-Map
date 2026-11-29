@@ -13,6 +13,9 @@ import {
   Institute,
   StudentPlacementRecord,
   PhotoCategory,
+  getOwnershipBadgeLabel,
+  hasVerifiedWhatsapp,
+  resolveAssetUrl,
 } from "@/lib/institutes-dataset";
 import {
   ShieldCheck,
@@ -108,13 +111,8 @@ export default function InstituteDetailModal({
                       : "bg-purple-300 text-purple-950"
                   }`}
                 >
-                  {institute.institutionCategory === "government" ? "Government" : "Private"}
+                  {getOwnershipBadgeLabel(institute)}
                 </Badge>
-                {institute.ownershipType && (
-                  <Badge variant="outline" className="border-white/40 text-white text-xs uppercase">
-                    {institute.ownershipType.replace("_", " ")}
-                  </Badge>
-                )}
                 {institute.boards && institute.boards.length > 0 && (
                   <Badge variant="outline" className="border-white/30 text-white text-xs">
                     Board: {institute.boards.join(", ")}
@@ -277,7 +275,7 @@ export default function InstituteDetailModal({
               <div className="border rounded-xl p-5 space-y-3">
                 <h4 className="font-semibold text-sm flex items-center gap-2">
                   <GraduationCap className="h-4 w-4 text-blue-600" />
-                  Streams & Specialized Programs
+                  Streams, Courses & Academic Domains
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {institute.streams.map((stream, idx) => (
@@ -286,6 +284,45 @@ export default function InstituteDetailModal({
                     </Badge>
                   ))}
                 </div>
+                {institute.coursesOffered && institute.coursesOffered.length > 0 && (
+                  <div className="pt-2 border-t border-border/50 space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">Official Courses Offered:</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {institute.coursesOffered.map((course, idx) => (
+                        <Badge key={`course_${idx}`} variant="outline" className="text-[11px]">
+                          {course}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {institute.domainsOffered && institute.domainsOffered.length > 0 && (
+                  <div className="pt-2 border-t border-border/50 space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">Academic Domains / Departments:</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {institute.domainsOffered.map((dom, idx) => (
+                        <Badge key={`dom_${idx}`} className="bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200 text-[11px]">
+                          {dom}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {institute.facultyHighlights && institute.facultyHighlights.length > 0 && (
+                  <div className="pt-2 border-t border-border/50 space-y-1">
+                    <div className="text-xs font-semibold text-muted-foreground">Verified Leadership & Faculty Disclosures:</div>
+                    <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+                      {institute.facultyHighlights.map((fac, idx) => (
+                        <li key={`fac_${idx}`}>{fac}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {institute.publicDisclosureNote && (
+                  <div className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+                    {institute.publicDisclosureNote}
+                  </div>
+                )}
               </div>
 
               {/* Capacity & Ratings Out of 10.0 */}
@@ -683,8 +720,12 @@ export default function InstituteDetailModal({
                     <div key={photo.id} className="group relative border rounded-xl overflow-hidden shadow-sm">
                       <div className="aspect-video bg-muted overflow-hidden">
                         <img
-                          src={photo.url}
+                          src={resolveAssetUrl(photo.url)}
                           alt={photo.title}
+                          onError={(e) => {
+                            const fallback = resolveAssetUrl();
+                            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </div>
@@ -768,20 +809,24 @@ export default function InstituteDetailModal({
               >
                 {isCompared ? "Remove from Comparison" : "+ Add to Side-by-Side Compare"}
               </Button>
-              <a
-                href={`tel:${institute.contact.phone}`}
-                className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted"
-              >
-                <Phone className="h-3.5 w-3.5 text-blue-600" /> Call Direct
-              </a>
-              <a
-                href={`https://wa.me/${institute.contact.whatsapp.replace(/[^0-9]/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted text-emerald-600"
-              >
-                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-              </a>
+              {institute.contact.phone && (
+                <a
+                  href={`tel:${institute.contact.phone}`}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted"
+                >
+                  <Phone className="h-3.5 w-3.5 text-blue-600" /> Call Direct
+                </a>
+              )}
+              {hasVerifiedWhatsapp(institute.contact.whatsapp, institute.contact.phone) && (
+                <a
+                  href={`https://wa.me/${institute.contact.whatsapp.replace(/[^0-9]/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted text-emerald-600"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                </a>
+              )}
             </div>
 
             <div className="flex items-center gap-2">

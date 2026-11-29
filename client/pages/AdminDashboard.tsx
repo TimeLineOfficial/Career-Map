@@ -87,9 +87,22 @@ export default function AdminDashboard() {
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(() => {
+    try {
+      return localStorage.getItem("careermap_remember_admin_user") || "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(() => {
+    try {
+      return localStorage.getItem("careermap_remember_admin_phone") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [rememberAdmin, setRememberAdmin] = useState(true);
   const [authError, setAuthError] = useState("");
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
   const [sessionSecondsRemaining, setSessionSecondsRemaining] = useState(1800);
@@ -236,6 +249,21 @@ export default function AdminDashboard() {
 
     const res = await authenticateAdmin(username, password, phone);
     if (res.success) {
+      if (rememberAdmin) {
+        try {
+          localStorage.setItem("careermap_remember_admin_user", username.trim());
+          localStorage.setItem("careermap_remember_admin_phone", phone.trim());
+        } catch {
+          // ignore
+        }
+      } else {
+        try {
+          localStorage.removeItem("careermap_remember_admin_user");
+          localStorage.removeItem("careermap_remember_admin_phone");
+        } catch {
+          // ignore
+        }
+      }
       setIsAuthenticated(true);
       loadAllData();
       toast({
@@ -667,7 +695,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleLogin} className="space-y-4 text-xs">
+              <form onSubmit={handleLogin} autoComplete="on" className="space-y-4 text-xs">
                 {authError && (
                   <div className="p-2.5 bg-red-950/60 border border-red-800 rounded-lg text-red-300 text-xs flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 text-red-400 flex-shrink-0" />
@@ -679,6 +707,8 @@ export default function AdminDashboard() {
                   <Label htmlFor="adminUser" className="text-slate-300 font-semibold">Admin Username</Label>
                   <Input
                     id="adminUser"
+                    name="username"
+                    autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Enter your admin username"
@@ -691,7 +721,9 @@ export default function AdminDashboard() {
                   <Label htmlFor="adminPass" className="text-slate-300 font-semibold">Password</Label>
                   <Input
                     id="adminPass"
+                    name="password"
                     type="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter Password"
@@ -707,7 +739,9 @@ export default function AdminDashboard() {
                   </Label>
                   <Input
                     id="adminPhone"
+                    name="tel"
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Enter registered 10-digit mobile number"
@@ -715,6 +749,16 @@ export default function AdminDashboard() {
                     required
                   />
                 </div>
+
+                <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberAdmin}
+                    onChange={(e) => setRememberAdmin(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded"
+                  />
+                  <span>Remember username & registered phone for 1-click re-login</span>
+                </label>
 
                 <Button
                   type="submit"
