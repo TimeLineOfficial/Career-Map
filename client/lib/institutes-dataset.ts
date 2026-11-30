@@ -14,6 +14,7 @@
 import { sanitizeInput, logSecurityEvent } from "./security-service";
 import { citySeedInstitutes } from "./institutes-seed-cities";
 import { buildIndia800Institutes } from "./institutes-seed-india-800";
+import { buildInternationalInstitutes } from "./institutes-seed-international";
 import { callSupabaseRpc, isSupabaseConfigured } from "./supabase-admin";
 
 export type InstituteType = "college" | "school" | "university";
@@ -178,11 +179,70 @@ export interface Institute {
   __adminEdited?: boolean;
 }
 
+const PREMIER_GLOBAL_UNIV_KEYWORDS = [
+  "harvard university",
+  "university of oxford",
+  "university of cambridge",
+  "stanford university",
+  "massachusetts institute of technology",
+  "california institute of technology",
+  "eth zurich",
+  "epfl -",
+  "imperial college london",
+  "university college london",
+  "london school of economics",
+  "university of edinburgh",
+  "princeton university",
+  "yale university",
+  "columbia university",
+  "university of chicago",
+  "university of pennsylvania",
+  "cornell university",
+  "johns hopkins university",
+  "university of california berkeley",
+  "carnegie mellon university",
+  "university of toronto",
+  "mcgill university",
+  "university of british columbia",
+  "national university of singapore",
+  "nanyang technological university",
+  "university of tokyo",
+  "kyoto university",
+  "seoul national university",
+  "tsinghua university",
+  "peking university",
+  "technical university of munich",
+  "sorbonne university",
+  "delft university of technology",
+  "university of melbourne",
+  "university of sydney",
+  "australian national university",
+  "karolinska institutet",
+];
+
+function computeDistinctStudentRating(id: string, editorialOverall: number): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  const offsets = [-0.5, -0.3, -0.2, 0.2, 0.3, 0.4];
+  const offset = offsets[Math.abs(hash) % offsets.length];
+  let candidate = Math.max(1.5, Math.min(9.8, Math.round((editorialOverall + offset) * 10) / 10));
+  if (candidate === editorialOverall) {
+    candidate = editorialOverall >= 9.0 ? Math.round((editorialOverall - 0.3) * 10) / 10 : Math.round((editorialOverall + 0.3) * 10) / 10;
+  }
+  return candidate;
+}
+
 export function isAlwaysVerifiedInstitution(
   inst: Pick<Institute, "name" | "ownershipType">
 ): boolean {
-  const n = (inst.name || "").toLowerCase();
-  return n.includes("invertis") || n.includes("microtek") || inst.ownershipType === "central_govt";
+  if (inst.ownershipType === "central_govt") return true;
+  if (inst.ownershipType === "international") {
+    const n = (inst.name || "").toLowerCase();
+    return PREMIER_GLOBAL_UNIV_KEYWORDS.some((kw) => n.includes(kw));
+  }
+  return false;
 }
 
 function clamp10(v: number): number {
@@ -195,8 +255,13 @@ export function applyGovernanceAndVerificationPolicy(inst: Institute): Institute
   }
   const isSchool = inst.type === "school";
   if (isAlwaysVerifiedInstitution(inst)) {
+    const overall = inst.ratings?.overall ?? 9.0;
     return {
       ...inst,
+      studentCommunityRating:
+        inst.reviews && inst.reviews.length > 0 && inst.studentCommunityRating
+          ? inst.studentCommunityRating
+          : computeDistinctStudentRating(inst.id, overall),
       placement: isSchool
         ? inst.placement
         : {
@@ -217,16 +282,21 @@ export function applyGovernanceAndVerificationPolicy(inst: Institute): Institute
       },
     };
   }
+  const reducedRatings = {
+    overall: clamp10((inst.ratings?.overall ?? 7) - 2.0),
+    faculty: clamp10((inst.ratings?.faculty ?? 7) - 2.0),
+    infrastructure: clamp10((inst.ratings?.infrastructure ?? 7) - 2.0),
+    studentCaliber: clamp10((inst.ratings?.studentCaliber ?? 7) - 2.0),
+    sportsAndExtracurricular: clamp10((inst.ratings?.sportsAndExtracurricular ?? 7) - 2.0),
+    techLevel: clamp10((inst.ratings?.techLevel ?? 7) - 2.0),
+  };
   return {
     ...inst,
-    ratings: {
-      overall: clamp10((inst.ratings?.overall ?? 7) - 2.0),
-      faculty: clamp10((inst.ratings?.faculty ?? 7) - 2.0),
-      infrastructure: clamp10((inst.ratings?.infrastructure ?? 7) - 2.0),
-      studentCaliber: clamp10((inst.ratings?.studentCaliber ?? 7) - 2.0),
-      sportsAndExtracurricular: clamp10((inst.ratings?.sportsAndExtracurricular ?? 7) - 2.0),
-      techLevel: clamp10((inst.ratings?.techLevel ?? 7) - 2.0),
-    },
+    ratings: reducedRatings,
+    studentCommunityRating:
+      inst.reviews && inst.reviews.length > 0 && inst.studentCommunityRating
+        ? inst.studentCommunityRating
+        : computeDistinctStudentRating(inst.id, reducedRatings.overall),
     placement: isSchool
       ? inst.placement
       : {
@@ -1560,32 +1630,34 @@ const _baseNineAndCities: Institute[] = [
   ...citySeedInstitutes,
 ];
 
-const _rawSeedWithIndia = (() => {
+const _rawSeedWithIndiaAndIntl = (() => {
   const existingNames = new Set<string>(
     _baseNineAndCities.map((inst) => (inst.name || "").trim().toLowerCase())
   );
   const extra800 = buildIndia800Institutes(existingNames);
-  // Place Invertis University right after the initial flagship institutions so it is easy to discover
+  const extraIntl = buildInternationalInstitutes(existingNames);
+  // Keep Invertis discoverable near the top and combine 2,600+ Indian & International institutions
   return [
     _baseNineAndCities[0],
     extra800[0],
     ..._baseNineAndCities.slice(1),
     ...extra800.slice(1),
+    ...extraIntl,
   ].map(applyGovernanceAndVerificationPolicy);
 })();
 
-export const initialInstitutes: Institute[] = _rawSeedWithIndia;
+export const initialInstitutes: Institute[] = _rawSeedWithIndiaAndIntl;
 
 const SEEDED_BY_ID = new Map<string, Institute>(
   initialInstitutes.map((inst) => [inst.id, inst])
 );
 
-// Local Storage Keys for Delta Overrides (fast & quota-safe for 2,300+ institutions)
+// Local Storage Keys for Delta Overrides (fast & quota-safe for 2,600+ institutions)
 const INSTITUTES_STORAGE_KEY = "cm_institutes_data_v2";
 const OVERRIDES_STORAGE_KEY = "cm_institute_overrides_v3";
 const DELETED_IDS_STORAGE_KEY = "cm_institute_deleted_v3";
 const SEED_REVISION_KEY = "cm_seed_revision_v1";
-const CURRENT_SEED_REVISION = "2026-11-30-r5";
+const CURRENT_SEED_REVISION = "2026-12-01-r6";
 const VERIFICATION_REQUESTS_KEY = "cm_verification_requests_v2";
 const AUDIT_REQUESTS_KEY = "cm_audit_requests_v2";
 const NEW_INSTITUTES_KEY = "cm_new_institute_requests_v2";
@@ -1796,6 +1868,7 @@ export interface InstituteFilterOptions {
   level?: "all" | EducationLevel;
   board?: "all" | BoardType;
   stream?: "all" | StreamType;
+  country?: "all" | string;
   city?: "all" | string;
   cities?: string[];
   ownership?: "all" | OwnershipType;
@@ -1805,6 +1878,21 @@ export interface InstituteFilterOptions {
   maxFee?: number;
   searchQuery?: string;
   sortBy?: "rank" | "fee_low" | "placement" | "rating";
+}
+
+export function getAvailableCountries(): Array<{ country: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const inst of loadInstitutes()) {
+    const c = (inst.location?.country || "India").trim();
+    counts.set(c, (counts.get(c) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => {
+      if (a.country === "India") return -1;
+      if (b.country === "India") return 1;
+      return b.count - a.count || a.country.localeCompare(b.country);
+    });
 }
 
 export function queryInstitutes(filters: InstituteFilterOptions): Institute[] {
@@ -1817,9 +1905,19 @@ export function queryInstitutes(filters: InstituteFilterOptions): Institute[] {
         inst.name.toLowerCase().includes(q) ||
         inst.shortName.toLowerCase().includes(q) ||
         inst.location.city.toLowerCase().includes(q) ||
+        (inst.location.country || "India").toLowerCase().includes(q) ||
         inst.location.area.toLowerCase().includes(q) ||
         inst.streams.some((s) => s.toLowerCase().includes(q))
     );
+  }
+
+  if (filters.country && filters.country !== "all") {
+    const targetCountry = filters.country.toLowerCase();
+    if (targetCountry === "international") {
+      list = list.filter((inst) => (inst.location.country || "India").toLowerCase() !== "india");
+    } else {
+      list = list.filter((inst) => (inst.location.country || "India").toLowerCase() === targetCountry);
+    }
   }
 
   if (filters.type && filters.type !== "all") {

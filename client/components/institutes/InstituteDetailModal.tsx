@@ -92,7 +92,7 @@ export default function InstituteDetailModal({
         className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0 border-0 shadow-2xl"
       >
         {/* Top Header Banner with Map Theme Accents */}
-        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-4 pr-12 sm:p-6 sm:pr-12 rounded-t-lg overflow-hidden">
+        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-3.5 pr-11 sm:p-5 sm:pr-12 rounded-t-lg overflow-hidden">
           {/* Subtle Map Grid Background */}
           <div
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -102,151 +102,139 @@ export default function InstituteDetailModal({
             }}
           />
 
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  className={`text-xs px-2.5 py-0.5 font-semibold uppercase tracking-wider ${
-                    isSchool
-                      ? "bg-amber-400 text-amber-950"
-                      : "bg-emerald-400 text-emerald-950"
-                  }`}
-                >
-                  {isSchool ? "School (8th-12th)" : "Higher Education / College"}
+          <div className="relative z-10 space-y-2.5">
+            {/* Compact 1-row Top Badges */}
+            <div className="flex flex-wrap items-center gap-1 pr-2">
+              <Badge
+                className={`text-[10px] leading-none px-1.5 py-1 font-semibold uppercase tracking-wide ${
+                  isSchool
+                    ? "bg-amber-400 text-amber-950"
+                    : "bg-emerald-400 text-emerald-950"
+                }`}
+              >
+                {isSchool ? "School" : "College"}
+              </Badge>
+              <Badge
+                className={`text-[10px] leading-none px-1.5 py-1 font-semibold ${
+                  institute.institutionCategory === "government"
+                    ? "bg-blue-400 text-blue-950"
+                    : "bg-purple-300 text-purple-950"
+                }`}
+              >
+                {getOwnershipBadgeLabel(institute)}
+              </Badge>
+              {institute.boards && institute.boards.length > 0 && (
+                <Badge variant="outline" className="border-white/30 text-white text-[10px] leading-none px-1.5 py-1">
+                  {institute.boards.slice(0, 2).join(", ")}
                 </Badge>
-                <Badge
-                  className={`text-xs px-2.5 py-0.5 font-semibold ${
-                    institute.institutionCategory === "government"
-                      ? "bg-blue-400 text-blue-950"
-                      : "bg-purple-300 text-purple-950"
-                  }`}
-                >
-                  {getOwnershipBadgeLabel(institute)}
-                </Badge>
-                {institute.boards && institute.boards.length > 0 && (
-                  <Badge variant="outline" className="border-white/30 text-white text-xs">
-                    Board: {institute.boards.join(", ")}
-                  </Badge>
-                )}
-                <Badge variant="outline" className="border-white/30 text-white text-xs">
-                  Est. {institute.establishedYear} ({institute.yearsInOperation} yrs)
-                </Badge>
-              </div>
-
-              <DialogTitle className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-                {institute.name}
-              </DialogTitle>
-
-              <DialogDescription className="text-blue-100 flex flex-wrap items-center gap-1.5 text-sm">
-                <MapPin className="h-4 w-4 text-amber-300 flex-shrink-0" />
-                <span>{institute.location.address}</span>
-                <a
-                  href={institute.location.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-white font-medium ml-1 inline-flex items-center gap-0.5"
-                >
-                  View on Map <ExternalLink className="h-3 w-3" />
-                </a>
-              </DialogDescription>
+              )}
+              <Badge variant="outline" className="border-white/30 text-white text-[10px] leading-none px-1.5 py-1">
+                Est. {institute.establishedYear}
+              </Badge>
             </div>
 
-            {/* Verification Badges Summary */}
-            <div className="flex flex-col gap-2 min-w-0 sm:min-w-[220px]">
-              {/* Placement Badge (Only for Colleges) */}
+            {/* Title pulled up & readable */}
+            <DialogTitle className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+              {institute.name}
+            </DialogTitle>
+
+            {/* Address + View on Map in 1 compact row */}
+            <DialogDescription className="text-blue-100 flex items-center gap-1.5 text-xs leading-snug">
+              <MapPin className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+              <span className="truncate">{institute.location.address}</span>
+              <a
+                href={institute.location.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-white font-semibold shrink-0 inline-flex items-center gap-0.5 ml-auto"
+              >
+                Map <ExternalLink className="h-3 w-3" />
+              </a>
+            </DialogDescription>
+
+            {/* Placement Verified/Pending + Campus Audit in 1 compact horizontal row */}
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               {!isSchool ? (
                 <div
                   onClick={() => onOpenPlacementVerification(institute)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold backdrop-blur-md cursor-pointer hover:opacity-95 transition-opacity ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold backdrop-blur-md cursor-pointer hover:opacity-95 transition-opacity min-w-0 ${
                     isPlacementVerified
-                      ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                      : "bg-amber-500/20 border-amber-400/50 text-amber-200"
+                      ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-100"
+                      : "bg-amber-500/20 border-amber-400/50 text-amber-100"
                   }`}
                   title="Click to view corporate verification procedure"
                 >
                   {isPlacementVerified ? (
-                    <ShieldCheck className="h-4 w-4 text-emerald-300 flex-shrink-0" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
                   ) : (
-                    <AlertTriangle className="h-4 w-4 text-amber-300 flex-shrink-0" />
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                   )}
-                  <div className="flex flex-col leading-tight">
-                    <span>{isPlacementVerified ? "Corporate Verified" : "Placement: Self-Reported"}</span>
-                    <span className="text-[10px] font-normal opacity-80">
-                      {isPlacementVerified ? "Direct Employer Check" : "Click to Request Verification"}
-                    </span>
-                  </div>
+                  <span className="truncate">
+                    {isPlacementVerified ? "Placement Verified" : "Placement Unverified"}
+                  </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-300/40 bg-amber-400/15 text-amber-200 text-xs font-semibold backdrop-blur-md">
-                  <Award className="h-4 w-4 text-amber-300 flex-shrink-0" />
-                  <div className="flex flex-col leading-tight">
-                    <span>Secondary Board Curriculum</span>
-                    <span className="text-[10px] font-normal opacity-80">
-                      Admissions & Board Results
-                    </span>
-                  </div>
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300/40 bg-amber-400/15 text-amber-100 text-[11px] font-semibold backdrop-blur-md min-w-0">
+                  <Award className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">Board Academic Track</span>
                 </div>
               )}
 
-              {/* Physical Campus Audit Badge */}
               <div
                 onClick={() => onOpenAuditBooking(institute)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold backdrop-blur-md cursor-pointer hover:opacity-95 transition-opacity ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold backdrop-blur-md cursor-pointer hover:opacity-95 transition-opacity min-w-0 ${
                   isAuditVerified
-                    ? "bg-blue-500/20 border-blue-400/50 text-blue-200"
-                    : "bg-slate-500/20 border-slate-400/50 text-slate-200"
+                    ? "bg-blue-500/20 border-blue-400/50 text-blue-100"
+                    : "bg-slate-500/25 border-slate-400/50 text-slate-100"
                 }`}
                 title="Click to view physical audit details or schedule inspection"
               >
-                <FileCheck className="h-4 w-4 text-blue-300 flex-shrink-0" />
-                <div className="flex flex-col leading-tight">
-                  <span>{isAuditVerified ? "Audited Campus Labs" : "Campus Audit Pending"}</span>
-                  <span className="text-[10px] font-normal opacity-80">
-                    {isAuditVerified ? "Physical On-Site Check" : "Click to Book Audit"}
-                  </span>
-                </div>
+                <FileCheck className="h-3.5 w-3.5 text-blue-300 shrink-0" />
+                <span className="truncate">
+                  {isAuditVerified ? "Campus Audit Verified" : "Audit Pending"}
+                </span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Content Tabs */}
-        <div className="p-3 sm:p-6 min-w-0">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-            <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 w-full h-auto gap-1.5 bg-transparent p-0 text-[11px] sm:text-xs">
+        <div className="p-3 sm:p-5 min-w-0">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+            <TabsList className="grid grid-cols-3 md:grid-cols-6 w-full h-auto gap-1.5 bg-transparent p-0 text-[11px] sm:text-xs">
               <TabsTrigger
                 value="overview"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
                 Overview
               </TabsTrigger>
               <TabsTrigger
                 value="placement"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
-                {isSchool ? "Academic Track" : "Placement Records"}
+                {isSchool ? "Academics" : "Placements"}
               </TabsTrigger>
               <TabsTrigger
                 value="audit"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
-                Campus Audit & Labs
+                Campus Audit
               </TabsTrigger>
               <TabsTrigger
                 value="photos"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
                 Photos ({institute.photos.length})
               </TabsTrigger>
               <TabsTrigger
                 value="comparison"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
-                Pros & Cons
+                Pros &amp; Cons
               </TabsTrigger>
               <TabsTrigger
                 value="reviews"
-                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-2 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
                 Reviews ({institute.reviews?.length || 0})
               </TabsTrigger>
@@ -682,30 +670,36 @@ export default function InstituteDetailModal({
             </TabsContent>
 
             {/* TAB 3: CAMPUS AUDIT & LABS */}
-            <TabsContent value="audit" className="space-y-6">
+            <TabsContent value="audit" className="space-y-4">
               <div
-                className={`p-4 rounded-xl border flex items-start gap-3 ${
+                className={`p-3 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
                   isAuditVerified
                     ? "bg-blue-50 dark:bg-blue-950/20 border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200"
                     : "bg-slate-50 dark:bg-slate-950/20 border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-300"
                 }`}
               >
-                <FileCheck className="h-6 w-6 text-blue-600 flex-shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="font-bold text-sm">
-                    {isAuditVerified
-                      ? `On-Site Audit Completed (${institute.audit.lastAuditDate || "Recent"})`
-                      : "Campus Audit Not Conducted Yet"}
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <FileCheck className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="font-bold text-xs sm:text-sm">
+                      {isAuditVerified
+                        ? `On-Site Audit Completed (${institute.audit.lastAuditDate || "Verified"})`
+                        : "Campus Audit Not Conducted Yet"}
+                    </div>
+                    <p className="text-[11px] opacity-85">
+                      {isAuditVerified
+                        ? "Labs, classrooms & campus infrastructure verified under CareerMap central audit norms."
+                        : "Physical lab & classroom verification pending."}
+                    </p>
                   </div>
-                  <p className="text-xs opacity-90">{institute.audit.badgeNotice}</p>
-                  <Button
-                    size="sm"
-                    className="mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white"
-                    onClick={() => onOpenAuditBooking(institute)}
-                  >
-                    Schedule Official CareerMap Campus Audit
-                  </Button>
                 </div>
+                <Button
+                  size="sm"
+                  className="h-8 px-3 text-xs bg-blue-600 hover:bg-blue-700 text-white shrink-0 w-full sm:w-auto"
+                  onClick={() => onOpenAuditBooking(institute)}
+                >
+                  Schedule Official CareerMap Campus Audit
+                </Button>
               </div>
 
               {isAuditVerified && (
@@ -941,32 +935,43 @@ export default function InstituteDetailModal({
                 instituteId={institute.id}
                 instituteName={institute.name}
                 ratings={institute.ratings}
+                studentCommunityRating={institute.studentCommunityRating}
                 reviews={institute.reviews || []}
               />
             </TabsContent>
           </Tabs>
 
-          {/* Action Footer */}
-          <div className="mt-8 pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-            <div className="flex flex-wrap items-center gap-2.5">
+          {/* Action Footer: Primary (Compare + Apply) on top, Secondary (2x2 Grid) below */}
+          <div className="mt-6 pt-4 border-t border-border/70 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
               <Button
                 size="sm"
-                className={`text-xs font-bold gap-1.5 rounded-full px-4 shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
+                className={`h-9 text-xs font-bold gap-1.5 rounded-lg shadow-sm transition-all ${
                   isCompared
                     ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white"
                     : "bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 hover:from-indigo-700 hover:via-blue-700 hover:to-purple-700 text-white"
                 }`}
                 onClick={() => onToggleCompare(institute)}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 {isCompared ? "Added to Compare ✓" : "Compare"}
               </Button>
+              <Button
+                size="sm"
+                className="h-9 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-lg shadow-sm"
+                onClick={() => onOpenApply(institute)}
+              >
+                Apply Now / Inquire
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
               {institute.contact.phone && (
                 <a
                   href={`tel:${institute.contact.phone}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-blue-500/30 bg-blue-500/5 hover:bg-blue-500/15 rounded-lg text-xs font-semibold text-blue-700 dark:text-blue-300 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 border border-blue-500/30 bg-blue-500/5 hover:bg-blue-500/15 rounded-lg text-[11px] font-semibold text-blue-700 dark:text-blue-300 transition-colors"
                 >
-                  <Phone className="h-3.5 w-3.5" /> Call Direct
+                  <Phone className="h-3.5 w-3.5 shrink-0" /> Call Direct
                 </a>
               )}
               {hasVerifiedWhatsapp(institute.contact.whatsapp, institute.contact.phone) && (
@@ -974,29 +979,27 @@ export default function InstituteDetailModal({
                   href={`https://wa.me/${institute.contact.whatsapp.replace(/[^0-9]/g, "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" /> WhatsApp
                 </a>
               )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <a
                 href={institute.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-xs font-semibold hover:bg-muted/80 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                className={`inline-flex items-center justify-center gap-1.5 h-8 px-2.5 border border-border rounded-lg text-[11px] font-semibold hover:bg-muted/80 transition-colors ${
+                  !institute.contact.phone &&
+                  !hasVerifiedWhatsapp(institute.contact.whatsapp, institute.contact.phone)
+                    ? "col-span-2"
+                    : institute.contact.phone &&
+                        hasVerifiedWhatsapp(institute.contact.whatsapp, institute.contact.phone)
+                      ? "col-span-2 sm:col-span-1"
+                      : ""
+                }`}
               >
-                Visit Website <ExternalLink className="h-3.5 w-3.5" />
+                Visit Website <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
-              <Button
-                size="sm"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs px-4 py-2 h-auto rounded-lg shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-                onClick={() => onOpenApply(institute)}
-              >
-                Apply Now / Inquire
-              </Button>
             </div>
           </div>
         </div>

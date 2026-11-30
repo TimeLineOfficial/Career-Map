@@ -36,19 +36,34 @@ export default function InstituteCompare() {
   const navigate = useNavigate();
   const allInstitutes = useMemo(() => loadInstitutes(), []);
 
-  // Parse IDs from search param ?ids=iit-delhi,dtu-delhi
+  // Parse IDs from search param ?ids=iit-delhi,dtu-delhi (empty by default until user picks colleges)
   const idsParam = searchParams.get("ids");
   const selectedIds = useMemo(() => {
     if (!idsParam) {
-      // Default initial pair for great first impression: IIT Delhi vs DTU
-      return ["iit-delhi", "dtu-delhi"];
+      return [];
     }
     return idsParam.split(",").filter(Boolean);
   }, [idsParam]);
 
   const [candidateToAdd, setCandidateToAdd] = useState("");
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [pickerIds, setPickerIds] = useState<string[]>([]);
   const [detailModalInst, setDetailModalInst] = useState<Institute | null>(null);
   const [applyModalInst, setApplyModalInst] = useState<Institute | null>(null);
+
+  const pickerMatches = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    const source = q
+      ? allInstitutes.filter(
+          (i) =>
+            i.name.toLowerCase().includes(q) ||
+            i.shortName.toLowerCase().includes(q) ||
+            i.location.city.toLowerCase().includes(q) ||
+            (i.location.country || "India").toLowerCase().includes(q)
+        )
+      : allInstitutes;
+    return source.slice(0, 18);
+  }, [allInstitutes, pickerSearch]);
 
   const comparisonData: ComparisonResult | null = useMemo(() => {
     if (selectedIds.length === 0) return null;
@@ -82,15 +97,102 @@ export default function InstituteCompare() {
 
   if (!comparisonData || comparisonData.institutes.length === 0) {
     return (
-      <div className="container max-w-4xl mx-auto py-16 px-4 text-center space-y-4">
-        <Scale className="h-12 w-12 text-blue-600 mx-auto" />
-        <h2 className="text-2xl font-bold">No Institutions Selected for Comparison</h2>
-        <p className="text-xs text-muted-foreground">
-          Please select 2 or more schools/colleges from our directory to compare them.
-        </p>
-        <Button onClick={() => navigate("/institutes")} className="text-xs">
-          Browse Institutions Directory
-        </Button>
+      <div className="container max-w-4xl mx-auto py-8 px-4 space-y-5">
+        <div className="text-center space-y-2">
+          <Scale className="h-10 w-10 text-blue-600 mx-auto" />
+          <h1 className="text-xl sm:text-2xl font-extrabold">Compare Schools &amp; Colleges</h1>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
+            Select 2 to 4 institutions below to compare fees, verified vs self-reported placements, audit scores, and student ratings side by side.
+          </p>
+        </div>
+
+        <Card className="border shadow-sm">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={pickerSearch}
+                  onChange={(e) => setPickerSearch(e.target.value)}
+                  placeholder={`Search ${allInstitutes.length}+ institutions (IIT, Oxford, Harvard, Amity, DPS...)`}
+                  className="w-full h-9 pl-3 pr-8 text-xs border rounded-lg bg-background"
+                />
+                {pickerSearch && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      setPickerSearch("");
+                      e.currentTarget.parentElement?.querySelector("input")?.focus();
+                    }}
+                    aria-label="Clear compare search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs font-bold"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+              <Button
+                size="sm"
+                disabled={pickerIds.length < 2}
+                onClick={() => setSearchParams({ ids: pickerIds.join(",") })}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-9 px-4 shrink-0"
+              >
+                Compare Selected ({pickerIds.length}/4)
+              </Button>
+            </div>
+
+            {pickerIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] font-semibold text-muted-foreground">Selected:</span>
+                {pickerIds.map((pid) => {
+                  const found = allInstitutes.find((x) => x.id === pid);
+                  return (
+                    <Badge key={pid} className="bg-blue-600 text-white text-[11px] gap-1 cursor-pointer" onClick={() => setPickerIds((prev) => prev.filter((id) => id !== pid))}>
+                      {found?.shortName || pid} ✕
+                    </Badge>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1 max-h-80 overflow-y-auto">
+              {pickerMatches.map((inst) => {
+                const picked = pickerIds.includes(inst.id);
+                return (
+                  <button
+                    key={inst.id}
+                    type="button"
+                    onClick={() => {
+                      setPickerIds((prev) => {
+                        if (prev.includes(inst.id)) return prev.filter((x) => x !== inst.id);
+                        if (prev.length >= 4) return prev;
+                        return [...prev, inst.id];
+                      });
+                    }}
+                    className={`p-2.5 rounded-lg border text-left transition-all text-xs ${
+                      picked
+                        ? "border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-blue-500"
+                        : "hover:bg-muted/60"
+                    }`}
+                  >
+                    <div className="font-bold truncate">{inst.name}</div>
+                    <div className="text-[11px] text-muted-foreground truncate">
+                      {inst.location.city}, {inst.location.country || inst.location.state} • ⭐ {inst.ratings.overall}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-[11px] text-muted-foreground">
+              <span>Pick at least 2 institutions to generate the matrix.</span>
+              <Button variant="outline" size="sm" onClick={() => navigate("/institutes")} className="text-xs h-7">
+                Browse Full Directory
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -126,6 +228,7 @@ export default function InstituteCompare() {
                 <option value="">+ Add institute...</option>
                 {allInstitutes
                   .filter((i) => !selectedIds.includes(i.id))
+                  .slice(0, 120)
                   .map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.shortName || i.name} ({i.location.city})
@@ -263,8 +366,12 @@ export default function InstituteCompare() {
                   <div key={`m_fee_${inst.id}`} className="p-2 rounded-lg bg-muted/30 border space-y-1">
                     <div className="font-bold text-[10px] truncate text-muted-foreground">{inst.shortName || inst.name}</div>
                     <div className="font-bold text-foreground">₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr</div>
-                    <div className="text-amber-600 font-bold">⭐ {inst.ratings.overall}/10</div>
-                    <div className="text-[10px] text-muted-foreground">Faculty: {inst.ratings.faculty} • Infra: {inst.ratings.infrastructure}</div>
+                    <div className="text-amber-600 font-bold">
+                      ⭐ {inst.ratings.overall}/10 <span className="text-[10px] text-blue-600 dark:text-blue-400">• 👥 {inst.studentCommunityRating ?? inst.ratings.overall}/10</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {inst.audit.status === "verified" ? "✓ Audit Verified" : "Audit Pending"} • Fac: {inst.ratings.faculty}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -413,6 +520,27 @@ export default function InstituteCompare() {
                     </td>
                   );
                 })}
+              </tr>
+
+              {/* ROW 2B: OFFICIAL AUDIT VS STUDENT RATING & TUITION */}
+              <tr>
+                <td className="p-4 font-bold text-slate-900 dark:text-slate-100">
+                  Official vs Student Rating &amp; Fee
+                </td>
+                {institutes.map((inst) => (
+                  <td key={inst.id} className="p-4 border-l space-y-1">
+                    <div className="font-bold text-amber-600 dark:text-amber-400">
+                      ⭐ {inst.ratings.overall}/10 Official • 👥 {inst.studentCommunityRating ?? inst.ratings.overall}/10 Students
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Tuition: ₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr
+                      {inst.feeStructure.hostelPerYear ? ` • Hostel: ₹${inst.feeStructure.hostelPerYear.toLocaleString("en-IN")}/yr` : ""}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Seats: {inst.seatMatrix.availableSeats} open / {inst.seatMatrix.totalSeats} total
+                    </div>
+                  </td>
+                ))}
               </tr>
 
               {/* ROW 3: KEY ADVANTAGES (Side-by-Side Advantages) */}

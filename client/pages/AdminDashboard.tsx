@@ -1027,7 +1027,11 @@ export default function AdminDashboard() {
                 {adminSearchQuery && (
                   <button
                     type="button"
-                    onClick={() => setAdminSearchQuery("")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      setAdminSearchQuery("");
+                      e.currentTarget.parentElement?.querySelector("input")?.focus();
+                    }}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-full hover:bg-slate-800"
                     aria-label="Clear admin search"
                     title="Clear search"

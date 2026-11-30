@@ -417,17 +417,14 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Compact Verification & Anti-Manipulation Call-to-Action (single calm tone) */}
-      <section className="py-5 sm:py-10 bg-blue-700 dark:bg-blue-950 border-t border-blue-600/30 text-white">
-        <div className="container px-3 sm:px-4 max-w-3xl mx-auto text-center space-y-2 sm:space-y-3">
-          <Badge className="bg-white/20 text-white text-[10px] px-2 py-0.5 backdrop-blur-md">
-            Official Anti-Manipulation Guarantee
-          </Badge>
+      {/* Compact Institutional Verification & Support Call-to-Action */}
+      <section className="py-5 sm:py-8 bg-blue-700 dark:bg-blue-950 border-t border-blue-600/30 text-white">
+        <div className="container px-3 sm:px-4 max-w-4xl mx-auto text-center space-y-2.5">
           <h2 className="text-base sm:text-2xl font-extrabold tracking-tight">
-            Institute Dean or Corporate Recruiter?
+            Institute Verification &amp; Student Toolkit
           </h2>
-          <p className="text-[11px] sm:text-xs opacity-90 max-w-lg mx-auto leading-snug">
-            Verify placement packages directly via corporate HR or request an on-site campus audit.
+          <p className="text-[11px] sm:text-xs opacity-90 max-w-xl mx-auto leading-snug">
+            Direct HR placement verification, on-site campus audits, and 10 free student calculators &amp; planners.
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link to="/institutes">
@@ -436,8 +433,18 @@ export default function Index() {
                 Submit Verification
               </Button>
             </Link>
+            <Link to="/tools">
+              <Button size="sm" variant="secondary" className="font-bold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4 bg-amber-400 hover:bg-amber-300 text-slate-950 border-0">
+                10 Student Tools
+              </Button>
+            </Link>
+            <a href="tel:+919696899600">
+              <Button size="sm" className="font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4 bg-white/15 hover:bg-white/25 text-white border border-white/60">
+                Call +91 96968 99600
+              </Button>
+            </a>
             <a href="mailto:career.mapofficials@gmail.com">
-              <Button size="sm" variant="outline" className="font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4 text-white border-white/50 hover:bg-white/20">
+              <Button size="sm" className="font-semibold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4 bg-white/15 hover:bg-white/25 text-white border border-white/60">
                 Email Support
               </Button>
             </a>

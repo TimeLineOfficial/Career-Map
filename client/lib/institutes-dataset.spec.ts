@@ -5,7 +5,11 @@ import {
   updateInstitute,
   addInstituteReview,
   isAlwaysVerifiedInstitution,
+  compareInstitutes,
+  queryInstitutes,
 } from "./institutes-dataset";
+import { EXTENDED_CAREER_GOALS_900 } from "./career-goals-900";
+import { CAREERMAP_LANGUAGES } from "./languages-catalog";
 
 function createMockStorage() {
   const store = new Map<string, string>();
@@ -29,17 +33,20 @@ describe("institutes-dataset governance, expansion & persistence", () => {
     (globalThis as any).localStorage = mockStorage;
   });
 
-  it("includes at least 800 real Indian colleges and schools plus Invertis University", () => {
-    expect(initialInstitutes.length).toBeGreaterThanOrEqual(800);
+  it("includes 2,400+ Indian & International colleges and schools plus Invertis University", () => {
+    expect(initialInstitutes.length).toBeGreaterThanOrEqual(2400);
     const invertis = initialInstitutes.find((i) => /invertis/i.test(i.name));
     expect(invertis).toBeDefined();
     expect(invertis?.location.city).toBe("Bareilly");
-    expect(invertis?.placement.status).toBe("verified");
-    expect(invertis?.audit.status).toBe("verified");
-    expect(invertis?.ratings.overall).toBe(8.8);
+    expect(invertis?.placement.status).toBe("unverified");
+    expect(invertis?.audit.status).toBe("unverified");
+    const oxford = initialInstitutes.find((i) => /university of oxford/i.test(i.name));
+    expect(oxford).toBeDefined();
+    expect(oxford?.placement.status).toBe("verified");
+    expect(oxford?.audit.status).toBe("verified");
   });
 
-  it("keeps Invertis, Microtek, and Central Government institutions verified and marks others unverified with -2.0 rating reduction", () => {
+  it("keeps Central Government & Premier Global universities verified and marks private/state/others unverified with distinct student rating", () => {
     const iit = initialInstitutes.find((i) => i.id === "iit-delhi");
     const microtek = initialInstitutes.find((i) => /microtek/i.test(i.name));
     const amity = initialInstitutes.find((i) => i.id === "amity-noida");
@@ -49,11 +56,13 @@ describe("institutes-dataset governance, expansion & persistence", () => {
     expect(isAlwaysVerifiedInstitution(iit!)).toBe(true);
     expect(iit?.placement.status).toBe("verified");
     expect(iit?.audit.status).toBe("verified");
+    expect(iit?.studentCommunityRating).toBeDefined();
+    expect(iit?.studentCommunityRating).not.toBe(iit?.ratings.overall);
 
     expect(microtek).toBeDefined();
-    expect(isAlwaysVerifiedInstitution(microtek!)).toBe(true);
-    expect(microtek?.placement.status).toBe("verified");
-    expect(microtek?.audit.status).toBe("verified");
+    expect(isAlwaysVerifiedInstitution(microtek!)).toBe(false);
+    expect(microtek?.placement.status).toBe("unverified");
+    expect(microtek?.audit.status).toBe("unverified");
 
     expect(amity).toBeDefined();
     expect(amity?.placement.status).toBe("unverified");
@@ -93,5 +102,21 @@ describe("institutes-dataset governance, expansion & persistence", () => {
     expect(inv.reviews.length).toBeGreaterThan(0);
     expect(inv.reviews[0].ratingOutOf10).toBe(9);
     expect(inv.reviews[0].starRating).toBe(9);
+  });
+
+  it("provides 900+ career goals, international country filters, compare matrices, and sorted 39-language catalog", () => {
+    expect(EXTENDED_CAREER_GOALS_900.length).toBeGreaterThanOrEqual(900);
+    const intl = queryInstitutes({ country: "United Kingdom" });
+    expect(intl.length).toBeGreaterThanOrEqual(20);
+    const cmp = compareInstitutes(["iit-delhi", "invertis-university-bareilly"]);
+    expect(cmp.institutes.length).toBe(2);
+    expect(cmp.institutes[0].placement.status).toBe("verified");
+    expect(cmp.institutes[1].placement.status).toBe("unverified");
+
+    expect(CAREERMAP_LANGUAGES.length).toBe(39);
+    const sorted = [...CAREERMAP_LANGUAGES].sort((a, b) =>
+      a.englishName.localeCompare(b.englishName, "en")
+    );
+    expect(CAREERMAP_LANGUAGES.map((l) => l.code)).toEqual(sorted.map((l) => l.code));
   });
 });

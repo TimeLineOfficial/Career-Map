@@ -111,7 +111,8 @@ export default function PlacementVerificationModal({
               <p className="text-[11px] text-muted-foreground dark:text-emerald-300">
                 To protect student trust, the <strong>[VERIFIED]</strong> tag is only granted when the hiring companies
                 where students got placed confirm the selected student names and CTC packages directly to CareerMap at{" "}
-                <strong className="text-foreground">career.mapofficials@gmail.com</strong>, rather than solely relying
+                <strong className="text-foreground">career.mapofficials@gmail.com</strong> or helpline{" "}
+                <strong className="text-foreground">+91 96968 99600</strong>, rather than solely relying
                 on college marketing brochures.
               </p>
             </div>

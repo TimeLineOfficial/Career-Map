@@ -492,7 +492,11 @@ export default function InteractiveCareerMap() {
                 {searchTerm && (
                   <button
                     type="button"
-                    onClick={() => setSearchTerm("")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      setSearchTerm("");
+                      e.currentTarget.parentElement?.querySelector("input")?.focus();
+                    }}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
                     aria-label="Clear profession search"
                     title="Clear search"

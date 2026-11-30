@@ -88,14 +88,19 @@ export default function EnhancedNavigation() {
       href: "/jobs/by-goal",
       subItems: [
         {
-          label: "By Career Goal",
+          label: "By Career Goal (900+)",
           href: "/jobs/by-goal",
-          description: "Step-by-step roadmap from school to your dream job",
+          description: "Search 900+ careers from school to your dream job",
         },
         {
           label: "By Subject & Interest",
           href: "/jobs/by-interest",
           description: "Discover careers matching Indian subjects & passions",
+        },
+        {
+          label: "10 Student Tools",
+          href: "/tools",
+          description: "Cutoff predictor, Loan EMI, Study Abroad & Campus Notes",
         },
       ],
     },

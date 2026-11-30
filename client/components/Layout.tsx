@@ -6,12 +6,6 @@ import CareerMapLogo from "./CareerMapLogo";
 
 const StudentAccountModal = lazy(() => import("./StudentAccountModal"));
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -33,19 +27,11 @@ import {
   ChevronDown,
 } from "lucide-react";
 import EnhancedNavigation from "./EnhancedNavigation";
+import SearchableLanguageMenu from "./SearchableLanguageMenu";
 
 interface LayoutProps {
   children: React.ReactNode;
 }
-
-const getLanguageData = () => [
-  { code: "en", name: "English", flag: "🇺🇸" },
-  { code: "hi", name: "हिंदी", flag: "🇮🇳" },
-  { code: "bn", name: "বাংলা", flag: "🇧🇩" },
-  { code: "te", name: "తెలుగు", flag: "🇮🇳" },
-  { code: "ta", name: "தமிழ்", flag: "🇮🇳" },
-  { code: "mr", name: "मराठी", flag: "🇮🇳" },
-];
 
 export default function Layout({ children }: LayoutProps) {
   const {
@@ -67,10 +53,6 @@ export default function Layout({ children }: LayoutProps) {
     window.addEventListener("open-student-account-modal", handleOpenAccount);
     return () => window.removeEventListener("open-student-account-modal", handleOpenAccount);
   }, []);
-
-  const languages = getLanguageData();
-  const selectedLanguage =
-    languages.find((lang) => lang.code === currentLanguage) || languages[0];
 
   // Site title and tagline from data with localized fallback
   const siteTitle = careerMapData?.site?.name || "CareerMap";
@@ -154,14 +136,19 @@ export default function Layout({ children }: LayoutProps) {
       description: "Pathways & options by goal & interest",
       subItems: [
         {
-          label: "By Career Goal",
+          label: "900+ Career Goals",
           href: "/jobs/by-goal",
-          description: "Step-by-step roadmap to your dream role",
+          description: "Step-by-step roadmap to 900+ professions",
         },
         {
           label: "By Subject & Interest",
           href: "/jobs/by-interest",
           description: "Explore careers matching subjects & skills",
+        },
+        {
+          label: "10 Student Tools",
+          href: "/tools",
+          description: "Cutoff predictor, Loan EMI, Abroad & Campus Notes",
         },
       ],
     },
@@ -277,29 +264,10 @@ export default function Layout({ children }: LayoutProps) {
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center gap-2 shrink-0">
             {/* Language Selector */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <Globe className="h-4 w-4" />
-                  <span className="text-base">{selectedLanguage.flag}</span>
-                  <span className="hidden xl:inline text-xs font-medium">
-                    {selectedLanguage.name}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {languages.map((lang) => (
-                  <DropdownMenuItem
-                    key={lang.code}
-                    onClick={() => setLanguage(lang.code)}
-                    className="gap-2 cursor-pointer text-xs"
-                  >
-                    <span className="text-base">{lang.flag}</span>
-                    <span>{lang.name}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SearchableLanguageMenu
+              currentLanguage={currentLanguage}
+              onSelectLanguage={setLanguage}
+            />
 
             {/* Dark Mode Toggle */}
             <Button
@@ -358,32 +326,11 @@ export default function Layout({ children }: LayoutProps) {
               <span className="sm:hidden">ID</span>
             </Button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 sm:h-9 sm:w-9 p-0"
-                  title="Change language"
-                  aria-label="Change language"
-                >
-                  <span className="text-base leading-none">{selectedLanguage.flag}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {languages.map((lang) => (
-                  <DropdownMenuItem
-                    key={lang.code}
-                    onClick={() => setLanguage(lang.code)}
-                    className="gap-2 cursor-pointer text-xs"
-                  >
-                    <span className="text-base">{lang.flag}</span>
-                    <span>{lang.name}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SearchableLanguageMenu
+              currentLanguage={currentLanguage}
+              onSelectLanguage={setLanguage}
+              compact
+            />
 
             <Button
               type="button"
@@ -440,99 +387,106 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Footer */}
       <footer className="border-t bg-muted/10">
-        <div className="container py-8 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="space-y-3">
+        <div className="container py-6 px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
+            <div className="col-span-2 md:col-span-1 space-y-2">
               <div className="flex items-center gap-2">
-                <CareerMapLogo className="h-6 w-6" size={24} />
-                <span className="font-bold">CareerMap</span>
+                <CareerMapLogo className="h-5 w-5" size={20} />
+                <span className="font-bold text-sm">CareerMap</span>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Your Complete Career Roadmap. Connecting students with verified placement data and authentic campus audits.
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Verified placements, campus audits &amp; global career roadmaps.
               </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground pt-1">
+                <a href="tel:+919696899600" className="hover:text-foreground font-medium">
+                  +91 96968 99600
+                </a>
+                <a href="mailto:career.mapofficials@gmail.com" className="hover:text-foreground truncate">
+                  career.mapofficials@gmail.com
+                </a>
+              </div>
             </div>
 
             <div>
-              <h3 className="font-semibold mb-2">Schools & Colleges</h3>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/institutes" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Institutes Directory
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/compare" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Compare
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/schools" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Board Guidance (UP/CBSE/ICSE)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/colleges" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Corporate Verified Placements
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-semibold mb-2">Career Pathways</h3>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/jobs/by-goal" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    By Career Goal
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/jobs/by-interest" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    By Subject & Interest
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/career-map" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                    Interactive Career Map
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-semibold mb-2">Major Cities &amp; Guides</h3>
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground mb-1.5">Institutes</h3>
               <ul className="space-y-1 text-xs text-muted-foreground">
-                <li><Link to="/blogs" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Student Career Blogs (19+)</Link></li>
-                <li><Link to="/colleges/varanasi" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges &amp; Schools in Varanasi</Link></li>
-                <li><Link to="/colleges/new-delhi" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in New Delhi &amp; NCR</Link></li>
-                <li><Link to="/colleges/lucknow" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges &amp; Schools in Lucknow</Link></li>
-                <li><Link to="/colleges/mumbai" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Mumbai</Link></li>
-                <li><Link to="/colleges/bangalore" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Bangalore</Link></li>
-                <li><Link to="/colleges/pune" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Pune</Link></li>
-                <li><Link to="/colleges/prayagraj" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Prayagraj</Link></li>
-                <li><Link to="/colleges/kanpur" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Kanpur</Link></li>
-                <li><Link to="/colleges/hyderabad" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Hyderabad</Link></li>
-                <li><Link to="/colleges/kolkata" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">Colleges in Kolkata</Link></li>
+                <li>
+                  <Link to="/institutes" className="hover:text-foreground">
+                    Directory (2,600+)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/compare" className="hover:text-foreground">
+                    Compare Colleges
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/schools" className="hover:text-foreground">
+                    Schools (Class 8–12)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/colleges" className="hover:text-foreground">
+                    Verified Central Govt
+                  </Link>
+                </li>
               </ul>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground mb-1.5">Career &amp; Tools</h3>
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                <li>
+                  <Link to="/jobs/by-goal" className="hover:text-foreground">
+                    900+ Career Goals
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/jobs/by-interest" className="hover:text-foreground">
+                    By Subject &amp; Interest
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/tools" className="hover:text-foreground font-medium text-blue-600 dark:text-blue-400">
+                    10 Student Tools
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/career-map" className="hover:text-foreground">
+                    Career Explorer
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="col-span-2 md:col-span-1">
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground mb-1.5">Cities &amp; Blogs</h3>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <Link to="/blogs" className="hover:text-foreground font-medium">Career Blogs</Link>
+                <Link to="/colleges/varanasi" className="hover:text-foreground">Varanasi</Link>
+                <Link to="/colleges/new-delhi" className="hover:text-foreground">Delhi NCR</Link>
+                <Link to="/colleges/lucknow" className="hover:text-foreground">Lucknow</Link>
+                <Link to="/colleges/mumbai" className="hover:text-foreground">Mumbai</Link>
+                <Link to="/colleges/bangalore" className="hover:text-foreground">Bangalore</Link>
+                <Link to="/colleges/pune" className="hover:text-foreground">Pune</Link>
+                <Link to="/colleges/hyderabad" className="hover:text-foreground">Hyderabad</Link>
+              </div>
             </div>
           </div>
 
-          <div className="border-t mt-6 pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-muted-foreground">
-            <p>
-              © 2024-2026 CareerMap. All rights reserved.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <a href="#" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                Privacy Policy
+          <div className="border-t mt-5 pt-4 flex flex-wrap justify-between items-center gap-2 text-[11px] text-muted-foreground">
+            <p>© 2024–2026 CareerMap</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href="tel:+919696899600" className="hover:text-foreground">
+                +91 96968 99600
               </a>
-              <a href="#" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                Terms of Service
+              <a href="mailto:career.mapofficials@gmail.com" className="hover:text-foreground hidden sm:inline">
+                career.mapofficials@gmail.com
               </a>
-              <a href="mailto:career.mapofficials@gmail.com" className="inline-flex items-center py-1 min-h-[28px] hover:text-foreground">
-                Contact: career.mapofficials@gmail.com
-              </a>
-              {/* Discreet Admin Login Link in Footer */}
-              <Link to="/admin" className="inline-flex items-center gap-1 py-1 min-h-[28px] text-muted-foreground hover:text-blue-400 transition-colors">
+              <Link to="/tools" className="hover:text-foreground">
+                Tools
+              </Link>
+              <Link to="/admin" className="inline-flex items-center gap-1 hover:text-blue-500 transition-colors">
                 <Lock className="h-3 w-3" />
                 <span>Admin</span>
               </Link>

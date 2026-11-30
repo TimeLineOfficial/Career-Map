@@ -708,7 +708,11 @@ export default function StudentAccountModal({
                         {citySearchQuery && (
                           <button
                             type="button"
-                            onClick={() => setCitySearchQuery("")}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              setCitySearchQuery("");
+                              e.currentTarget.parentElement?.querySelector("input")?.focus();
+                            }}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full"
                             aria-label="Clear city search"
                           >

@@ -5,6 +5,7 @@ import {
   loadInstitutes,
   syncInstituteOverridesFromCloud,
   queryInstitutes,
+  getAvailableCountries,
   InstituteFilterOptions,
   BoardType,
   StreamType,
@@ -120,6 +121,7 @@ export default function InstitutesDirectory() {
   const [selectedType, setSelectedType] = useState<"all" | "college" | "school">("all");
   const [selectedLevel, setSelectedLevel] = useState<"all" | EducationLevel>("all");
   const [selectedBoard, setSelectedBoard] = useState<"all" | BoardType>("all");
+  const [selectedCountry, setSelectedCountry] = useState<string>("all");
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<"all" | InstitutionCategory>("all");
   const [selectedOwnership, setSelectedOwnership] = useState<"all" | OwnershipType>("all");
@@ -188,9 +190,17 @@ export default function InstitutesDirectory() {
         document.title = `${found.name} — Fees, Placements & Audit | CareerMap`;
       }
     } else {
+      setSelectedInstituteForDetail(null);
       document.title = "Schools & Colleges Directory (Verified Placements & Audits) | CareerMap";
     }
   }, [citySlug, routeInstituteId, allInstitutes]);
+
+  const availableCountries = useMemo(() => getAvailableCountries(), [allInstitutes]);
+
+  const openInstituteModal = (inst: Institute) => {
+    setSelectedInstituteForDetail(inst);
+    navigate(`/institute/${inst.id}`);
+  };
 
   // Student Score & Guidance Calculator State (blank/unselected by default until user enters)
   const [showCalculator, setShowCalculator] = useState(false);
@@ -249,6 +259,7 @@ export default function InstitutesDirectory() {
       type: selectedType,
       level: selectedLevel,
       board: selectedBoard,
+      country: selectedCountry,
       cities: selectedCities.length > 0 ? selectedCities : undefined,
       category: selectedCategory,
       ownership: selectedOwnership,
@@ -262,6 +273,7 @@ export default function InstitutesDirectory() {
     selectedType,
     selectedLevel,
     selectedBoard,
+    selectedCountry,
     selectedCities,
     selectedCategory,
     selectedOwnership,
@@ -279,6 +291,7 @@ export default function InstitutesDirectory() {
     selectedType,
     selectedLevel,
     selectedBoard,
+    selectedCountry,
     selectedCities,
     selectedCategory,
     selectedOwnership,
@@ -308,6 +321,7 @@ export default function InstitutesDirectory() {
     setSelectedType("all");
     setSelectedLevel("all");
     setSelectedBoard("all");
+    setSelectedCountry("all");
     setSelectedCities([]);
     setSelectedCategory("all");
     setSelectedOwnership("all");
@@ -344,55 +358,57 @@ export default function InstitutesDirectory() {
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* COMPACT HEADER BANNER */}
-      <section className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white pt-3 pb-3.5 sm:pt-5 sm:pb-5 px-3 sm:px-4 shadow-md overflow-hidden">
-        <div className="container max-w-7xl mx-auto relative z-10 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">
-              Schools &amp; Colleges
-            </h1>
+      <section className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white py-2.5 sm:py-3.5 px-3 sm:px-4 shadow-md overflow-hidden">
+        <div className="container max-w-7xl mx-auto relative z-10 flex flex-col gap-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="space-y-1 min-w-0">
+              <h1 className="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
+                Schools &amp; Colleges
+              </h1>
+              {/* Stage Selector Pills pulled directly under heading */}
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                {[
+                  { id: "all", label: "All" },
+                  { id: "class_8_10", label: "8th–10th" },
+                  { id: "class_11_12", label: "11th–12th" },
+                  { id: "ug", label: "UG" },
+                  { id: "pg", label: "PG" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setSelectedLevel(tab.id as any)}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+                      selectedLevel === tab.id
+                        ? "bg-white text-blue-900 shadow-sm font-bold"
+                        : "bg-white/15 text-blue-100 hover:bg-white/25"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            {/* Marks Analyzer + Add locked to upper-right */}
+            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
               <Button
                 size="sm"
                 onClick={() => setShowCalculator(!showCalculator)}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[11px] gap-1 shadow-sm h-7 px-2.5"
+                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[11px] gap-1 shadow-sm h-7 px-2"
               >
                 <Sparkles className="h-3 w-3" />
-                {showCalculator ? "Hide Analyzer" : "Marks Analyzer"}
+                {showCalculator ? "Hide" : "Marks Analyzer"}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setNewInstModalOpen(true)}
-                className="border-white/35 bg-white/10 text-white hover:bg-white/20 text-[11px] gap-1 h-7 px-2.5"
+                className="border-white/35 bg-white/10 text-white hover:bg-white/20 text-[11px] gap-1 h-7 px-2"
               >
                 <Plus className="h-3 w-3" />
                 Add
               </Button>
             </div>
-          </div>
-
-          {/* Compact Stage Selector Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            {[
-              { id: "all", label: "All" },
-              { id: "class_8_10", label: "8th–10th" },
-              { id: "class_11_12", label: "11th–12th" },
-              { id: "ug", label: "UG" },
-              { id: "pg", label: "PG" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setSelectedLevel(tab.id as any)}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
-                  selectedLevel === tab.id
-                    ? "bg-white text-blue-900 shadow-sm font-bold"
-                    : "bg-white/15 text-blue-100 hover:bg-white/25"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
           </div>
         </div>
       </section>
@@ -577,16 +593,16 @@ export default function InstitutesDirectory() {
         </section>
       )}
 
-      {/* Main Exploration Controls */}
-      <section className="container max-w-7xl mx-auto px-4 mt-6 space-y-5">
+      {/* Main Exploration Controls (compact vertical density) */}
+      <section className="container max-w-7xl mx-auto px-3 sm:px-4 mt-3 space-y-3.5">
         {/* Search & Quick Filters Bar */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border space-y-3.5">
-          <div className="flex flex-col lg:flex-row items-center gap-3">
+        <div className="bg-white dark:bg-slate-900 p-3 rounded-xl shadow-sm border space-y-2.5">
+          <div className="flex flex-col lg:flex-row items-center gap-2">
             {/* Dynamic Search Input */}
             <div className="relative flex-1 w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
-                placeholder={`Search ${allInstitutes.length}+ schools & colleges by name, city, courses, or board (e.g. Invertis, IIT, DPS)...`}
+                placeholder={`Search ${allInstitutes.length}+ schools & colleges (name, city, country, board)...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -596,24 +612,28 @@ export default function InstitutesDirectory() {
                     scrollToResults();
                   }
                 }}
-                className="pl-10 pr-24 text-xs h-10 w-full"
+                className="pl-9 pr-24 text-xs h-9 w-full"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-16 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    setSearchQuery("");
+                    e.currentTarget.parentElement?.querySelector("input")?.focus();
+                  }}
+                  className="absolute right-14 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
                   aria-label="Clear search"
                   title="Clear search"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
               <Button
                 type="button"
                 size="sm"
                 onClick={scrollToResults}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-2.5 text-[11px] font-semibold"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-2.5 text-[11px] font-semibold"
               >
                 Find
               </Button>
@@ -625,7 +645,7 @@ export default function InstitutesDirectory() {
                 variant={selectedType === "all" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("all")}
-                className="text-[11px] sm:text-xs flex-1 lg:flex-none h-9 sm:h-10 px-2.5"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none h-8 px-2.5"
               >
                 All ({allInstitutes.length})
               </Button>
@@ -633,7 +653,7 @@ export default function InstitutesDirectory() {
                 variant={selectedType === "school" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("school")}
-                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-9 sm:h-10 px-2.5"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-8 px-2.5"
               >
                 <School className="h-3.5 w-3.5 shrink-0" /> Schools ({allInstitutes.filter((i) => i.type === "school").length})
               </Button>
@@ -641,22 +661,22 @@ export default function InstitutesDirectory() {
                 variant={selectedType === "college" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedType("college")}
-                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-9 sm:h-10 px-2.5"
+                className="text-[11px] sm:text-xs flex-1 lg:flex-none gap-1 h-8 px-2.5"
               >
-                <Building className="h-3.5 w-3.5 shrink-0" /> Colleges ({allInstitutes.filter((i) => i.type === "college").length})
+                <Building className="h-3.5 w-3.5 shrink-0" /> Colleges ({allInstitutes.filter((i) => i.type === "college" || i.type === "university").length})
               </Button>
             </div>
           </div>
 
-          {/* Granular Filter Row: Board, Category, Ownership, Toggles */}
+          {/* Granular Filter Row: Board, Country/Global, Ownership, Toggles, Sort */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-2 border-t text-xs">
             {/* Board Selector */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground">Board Affiliation</label>
+              <label className="text-[10px] font-semibold text-muted-foreground">Board Affiliation</label>
               <select
                 value={selectedBoard}
                 onChange={(e) => setSelectedBoard(e.target.value as any)}
-                className="w-full mt-1 p-2 border rounded-md bg-background text-xs"
+                className="w-full mt-0.5 h-8 px-2 border rounded-md bg-background text-xs"
               >
                 <option value="all">All Boards</option>
                 <option value="CBSE">CBSE Board</option>
@@ -667,34 +687,38 @@ export default function InstitutesDirectory() {
               </select>
             </div>
 
-            {/* Institution Category */}
+            {/* Country / Global Selector */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground">Category</label>
+              <label className="text-[10px] font-semibold text-muted-foreground">Country / Global</label>
               <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value as any)}
-                className="w-full mt-1 p-2 border rounded-md bg-background text-xs"
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className="w-full mt-0.5 h-8 px-2 border rounded-md bg-background text-xs"
               >
-                <option value="all">Govt & Private</option>
-                <option value="government">Government Only</option>
-                <option value="private">Private Only</option>
+                <option value="all">All Countries ({allInstitutes.length})</option>
+                <option value="International">🌍 Global / Outside India</option>
+                {availableCountries.map((c) => (
+                  <option key={c.country} value={c.country}>
+                    {c.country} ({c.count})
+                  </option>
+                ))}
               </select>
             </div>
 
             {/* Ownership */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground">Ownership</label>
+              <label className="text-[10px] font-semibold text-muted-foreground">Ownership</label>
               <select
                 value={selectedOwnership}
                 onChange={(e) => setSelectedOwnership(e.target.value as any)}
-                className="w-full mt-1 p-2 border rounded-md bg-background text-xs"
+                className="w-full mt-0.5 h-8 px-2 border rounded-md bg-background text-xs"
               >
                 <option value="all">All Ownerships</option>
                 <option value="central_govt">Central Government</option>
                 <option value="state_govt">State Government</option>
                 <option value="deemed">Deemed University</option>
                 <option value="private">Private Institution</option>
-                <option value="international">International / Autonomous</option>
+                <option value="international">International / Global</option>
               </select>
             </div>
 
@@ -800,7 +824,11 @@ export default function InstitutesDirectory() {
                 {citySearchInput && (
                   <button
                     type="button"
-                    onClick={() => setCitySearchInput("")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      setCitySearchInput("");
+                      e.currentTarget.parentElement?.querySelector("input")?.focus();
+                    }}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     aria-label="Clear city filter"
                   >
@@ -888,7 +916,7 @@ export default function InstitutesDirectory() {
             return (
               <Card
                 key={inst.id}
-                onClick={() => setSelectedInstituteForDetail(inst)}
+                onClick={() => openInstituteModal(inst)}
                 className={`cursor-pointer overflow-hidden border transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative flex flex-col justify-between ${
                   isCompared ? "ring-2 ring-blue-600 border-blue-600" : "border-slate-200 dark:border-slate-800"
                 }`}
@@ -1020,9 +1048,9 @@ export default function InstitutesDirectory() {
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Rating Score:</span>
+                      <span className="text-muted-foreground">Official / Student:</span>
                       <div className="font-bold text-amber-600 dark:text-amber-400">
-                        ⭐ {inst.ratings.overall} / 10.0
+                        ⭐ {inst.ratings.overall} <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">| 👥 {inst.studentCommunityRating ?? inst.ratings.overall}</span>
                       </div>
                     </div>
                   </div>
@@ -1044,7 +1072,7 @@ export default function InstitutesDirectory() {
                         className="flex-1 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedInstituteForDetail(inst);
+                          openInstituteModal(inst);
                         }}
                       >
                         Explore Profile
@@ -1166,7 +1194,7 @@ export default function InstitutesDirectory() {
         isOpen={!!selectedInstituteForDetail}
         onClose={() => {
           setSelectedInstituteForDetail(null);
-          if (routeInstituteId) navigate("/institutes");
+          if (routeInstituteId) navigate(-1);
         }}
         onOpenAuditBooking={(inst) => {
           setSelectedInstituteForDetail(null);

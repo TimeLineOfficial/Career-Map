@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useDataStore } from "../lib/data-service";
 import InterestDetailModal from "../components/InterestDetailModal";
 import { Button } from "../components/ui/button";
@@ -109,9 +110,18 @@ export default function CareerByInterest() {
   );
   const [careerMatches, setCareerMatches] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [selectedLevel, setSelectedLevel] = useState<string>("all");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [showResults, setShowResults] = useState(false);
+
+  useEffect(() => {
+    const viewParam = searchParams.get("view");
+    if (viewParam !== "matches" && showResults) {
+      setShowResults(false);
+    }
+  }, [searchParams, showResults]);
   const [showAdvancedMapping, setShowAdvancedMapping] = useState(false);
   const [selectedCareerForMapping, setSelectedCareerForMapping] =
     useState<string>("");
@@ -245,6 +255,7 @@ export default function CareerByInterest() {
     setCareerMatches(topMatches);
     setActiveRoadmapCareer(topMatches[0]?.path || selectedSubjects[0] || "Software Engineering");
     setShowResults(true);
+    setSearchParams({ view: "matches" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -669,7 +680,17 @@ export default function CareerByInterest() {
               ))}
             </div>
             <div className="flex flex-wrap gap-2 justify-center">
-              <Button size="sm" onClick={() => setShowResults(false)} variant="outline">
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (searchParams.get("view") === "matches") {
+                    navigate(-1);
+                  } else {
+                    setShowResults(false);
+                  }
+                }}
+                variant="outline"
+              >
                 Back to Selection
               </Button>
               <Button size="sm" onClick={clearSelection} variant="outline">
@@ -816,7 +837,11 @@ export default function CareerByInterest() {
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    setSearchQuery("");
+                    e.currentTarget.parentElement?.querySelector("input")?.focus();
+                  }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
                   aria-label="Clear subject search"
                   title="Clear search"

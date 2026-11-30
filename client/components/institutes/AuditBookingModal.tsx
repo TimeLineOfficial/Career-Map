@@ -130,7 +130,7 @@ export default function AuditBookingModal({
                   Independent student sampling: Team conducts random 1-on-1 student interviews + top student evaluations.
                 </li>
                 <li>
-                  <strong>Expenses:</strong> Auditor travel and lodging/meals are borne by the institute. Detailed audit fees/billing are communicated privately upon booking.
+                  <strong>Expenses &amp; Contact:</strong> Auditor travel and lodging/meals are borne by the institute. Support helpline: <strong className="text-foreground">+91 96968 99600</strong> | <strong className="text-foreground">career.mapofficials@gmail.com</strong>.
                 </li>
               </ul>
             </div>

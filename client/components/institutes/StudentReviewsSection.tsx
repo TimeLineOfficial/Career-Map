@@ -33,6 +33,7 @@ interface StudentReviewsSectionProps {
     sportsAndExtracurricular: number;
     techLevel: number;
   };
+  studentCommunityRating?: number;
   reviews: InstituteReview[];
   onReviewAdded?: () => void;
 }
@@ -41,6 +42,7 @@ export default function StudentReviewsSection({
   instituteId,
   instituteName,
   ratings,
+  studentCommunityRating,
   reviews = [],
   onReviewAdded,
 }: StudentReviewsSectionProps) {
@@ -380,7 +382,7 @@ export default function StudentReviewsSection({
                 Student Community Rating
               </div>
               <div className="text-xl font-black text-blue-600 dark:text-blue-400 mt-0.5">
-                👥 {studentCommunityAvg || ratings?.overall || 9.0} <span className="text-xs font-semibold text-muted-foreground">/ 10</span>
+                👥 {studentCommunityAvg || studentCommunityRating || ratings?.overall || 9.0} <span className="text-xs font-semibold text-muted-foreground">/ 10</span>
               </div>
               <div className="text-[9px] text-muted-foreground">
                 {allStudentScores.length > 0 ? `${allStudentScores.length} reviews` : "Community score"}
@@ -501,7 +503,7 @@ export default function StudentReviewsSection({
                     {hoverStar ?? starRating} / 10 ★
                   </span>
                 </label>
-                <div className="mt-1 flex flex-wrap items-center gap-1 min-h-[2.25rem] px-2 py-1 border rounded-md bg-background">
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-1 min-h-[2.25rem] px-2 py-1 border rounded-md bg-background">
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((starVal) => {
                     const active = (hoverStar ?? starRating) >= starVal;
                     return (

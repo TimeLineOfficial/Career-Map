@@ -276,10 +276,16 @@ export const useDataStore = create<DataStore>()(
           const savedTheme = localStorage.getItem("careermap_theme");
           if (savedTheme === "light") return false;
           if (savedTheme === "dark") return true;
+          if (
+            typeof window !== "undefined" &&
+            window.matchMedia?.("(prefers-color-scheme: dark)").matches
+          ) {
+            return true;
+          }
         } catch (e) {
           // ignore
         }
-        return true; // Default to dark mode
+        return false; // Default to Light mode unless user or OS explicitly prefers dark
       })(),
       isLoading: false,
       businessIdeasPage: 1,
@@ -333,7 +339,13 @@ export const useDataStore = create<DataStore>()(
             return null;
           }
         })();
-        const finalDarkMode = savedTheme === "light" ? false : true; // Default to dark mode unless user explicitly chose light
+        const finalDarkMode =
+          savedTheme === "light"
+            ? false
+            : savedTheme === "dark"
+              ? true
+              : typeof window !== "undefined" &&
+                Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches); // Default to dark mode unless user explicitly chose light
 
         set({
           careerMapData: data,

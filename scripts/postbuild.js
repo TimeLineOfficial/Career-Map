@@ -163,6 +163,7 @@ async function run() {
     toPublicUrl('/jobs'),
     toPublicUrl('/jobs/by-goal'),
     toPublicUrl('/jobs/by-interest'),
+    toPublicUrl('/tools'),
   ]);
 
   // 3. Prerender core section pages
@@ -208,6 +209,12 @@ async function run() {
       title: 'Choose Career by Subject & Interest | CareerMap',
       desc: 'Discover careers aligned with your favorite school subjects, marks, and personal strengths.',
       h1: 'Discover Careers by Academic Interest & Strengths',
+    },
+    {
+      path: '/tools',
+      title: '10 Free Student Calculators & Planners (Cutoff, EMI, Study Abroad) | CareerMap',
+      desc: 'Rank cutoff predictor, education loan EMI calculator, stream switch checker, study abroad matrix, exam calendar, city hostel budget estimator, and campus notes vault.',
+      h1: 'CareerMap 10 Interactive Student Tools & Calculators',
     },
   ];
 

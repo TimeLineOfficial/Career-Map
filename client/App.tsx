@@ -17,6 +17,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const InstitutesDirectory = lazy(() => import("./pages/InstitutesDirectory"));
 const InstituteCompare = lazy(() => import("./pages/InstituteCompare"));
 const CommunityBlogs = lazy(() => import("./pages/CommunityBlogs"));
+const StudentTools = lazy(() => import("./pages/StudentTools"));
 
 const queryClient = new QueryClient();
 
@@ -68,7 +69,7 @@ export default function App() {
           <ScrollToTop />
           <LegacyHashRedirect />
           <Layout>
-            <Suspense fallback={null}>
+            <Suspense fallback={<div className="container py-12 text-center text-xs text-muted-foreground">Loading...</div>}>
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/institutes" element={<InstitutesDirectory />} />
@@ -86,6 +87,7 @@ export default function App() {
                 <Route path="/jobs/by-interest" element={<CareerByInterest />} />
                 <Route path="/latest-jobs" element={<Navigate to="/jobs" replace />} />
                 <Route path="/career-map" element={<InteractiveCareerMap />} />
+                <Route path="/tools" element={<StudentTools />} />
 
                 {/* Community & Student Articles */}
                 <Route path="/blogs" element={<CommunityBlogs />} />
