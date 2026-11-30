@@ -798,14 +798,18 @@ export default function InstituteDetailModal({
 
             {/* TAB 4: CATEGORIZED PHOTOS */}
             <TabsContent value="photos" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                <div className="flex gap-1 overflow-x-auto text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b pb-3.5">
+                <div className="flex flex-wrap gap-1.5 text-xs">
                   {["all", "campus", "classrooms", "labs", "grounds", "sports"].map((cat) => (
                     <Button
                       key={cat}
                       size="sm"
                       variant={photoFilter === cat ? "default" : "outline"}
-                      className="text-xs capitalize h-7"
+                      className={`text-xs capitalize h-7 rounded-full px-3 transition-all duration-200 hover:-translate-y-0.5 ${
+                        photoFilter === cat
+                          ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600 shadow-sm"
+                          : "border-blue-500/25 bg-blue-500/5 hover:bg-blue-500/15 text-foreground"
+                      }`}
                       onClick={() => setPhotoFilter(cat)}
                     >
                       {cat}
@@ -813,28 +817,40 @@ export default function InstituteDetailModal({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1 text-xs">
-                  <span className="text-muted-foreground mr-1">View:</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="text-muted-foreground mr-0.5 font-medium">View:</span>
                   <Button
                     size="sm"
-                    variant={photoTypeFilter === "all" ? "secondary" : "ghost"}
-                    className="text-xs h-7"
+                    variant="outline"
+                    className={`text-xs h-7 rounded-full px-2.5 transition-all duration-200 ${
+                      photoTypeFilter === "all"
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                        : "bg-muted/40 hover:bg-muted text-muted-foreground"
+                    }`}
                     onClick={() => setPhotoTypeFilter("all")}
                   >
                     All Photos
                   </Button>
                   <Button
                     size="sm"
-                    variant={photoTypeFilter === "highlight" ? "secondary" : "ghost"}
-                    className="text-xs h-7"
+                    variant="outline"
+                    className={`text-xs h-7 rounded-full px-2.5 transition-all duration-200 ${
+                      photoTypeFilter === "highlight"
+                        ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                        : "bg-blue-500/5 hover:bg-blue-500/15 border-blue-400/30 text-blue-700 dark:text-blue-300"
+                    }`}
                     onClick={() => setPhotoTypeFilter("highlight")}
                   >
                     Highlights
                   </Button>
                   <Button
                     size="sm"
-                    variant={photoTypeFilter === "ground_reality" ? "secondary" : "ghost"}
-                    className="text-xs h-7 text-amber-700 dark:text-amber-400 font-semibold"
+                    variant="outline"
+                    className={`text-xs h-7 rounded-full px-2.5 font-semibold transition-all duration-200 ${
+                      photoTypeFilter === "ground_reality"
+                        ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                        : "bg-amber-500/10 hover:bg-amber-500/20 border-amber-400/40 text-amber-700 dark:text-amber-300"
+                    }`}
                     onClick={() => setPhotoTypeFilter("ground_reality")}
                   >
                     🔍 Audited Labs & Reality
@@ -931,11 +947,11 @@ export default function InstituteDetailModal({
           </Tabs>
 
           {/* Action Footer */}
-          <div className="mt-8 pt-4 border-t flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-8 pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 size="sm"
-                className={`text-xs font-bold gap-1.5 rounded-full px-4 shadow-md transition-all ${
+                className={`text-xs font-bold gap-1.5 rounded-full px-4 shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
                   isCompared
                     ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white"
                     : "bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 hover:from-indigo-700 hover:via-blue-700 hover:to-purple-700 text-white"
@@ -948,9 +964,9 @@ export default function InstituteDetailModal({
               {institute.contact.phone && (
                 <a
                   href={`tel:${institute.contact.phone}`}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-blue-500/30 bg-blue-500/5 hover:bg-blue-500/15 rounded-lg text-xs font-semibold text-blue-700 dark:text-blue-300 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
                 >
-                  <Phone className="h-3.5 w-3.5 text-blue-600" /> Call Direct
+                  <Phone className="h-3.5 w-3.5" /> Call Direct
                 </a>
               )}
               {hasVerifiedWhatsapp(institute.contact.whatsapp, institute.contact.phone) && (
@@ -958,25 +974,25 @@ export default function InstituteDetailModal({
                   href={`https://wa.me/${institute.contact.whatsapp.replace(/[^0-9]/g, "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted text-emerald-600"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
                 >
                   <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                 </a>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <a
                 href={institute.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 border rounded-md text-xs font-medium hover:bg-muted"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-xs font-semibold hover:bg-muted/80 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 Visit Website <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <Button
                 size="sm"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs px-4 py-2 h-auto rounded-lg shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
                 onClick={() => onOpenApply(institute)}
               >
                 Apply Now / Inquire

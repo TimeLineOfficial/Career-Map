@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +50,8 @@ interface EditableStringListProps {
   placeholder: string;
   addButtonClassName?: string;
   bulletClassName?: string;
+  draftKey?: string;
+  onDraftChange?: (key: string, val: string) => void;
 }
 
 function EditableStringList({
@@ -60,16 +62,25 @@ function EditableStringList({
   placeholder,
   addButtonClassName = "bg-blue-600 hover:bg-blue-700 text-xs text-white",
   bulletClassName = "text-blue-400 font-bold",
+  draftKey,
+  onDraftChange,
 }: EditableStringListProps) {
   const [draftNew, setDraftNew] = useState("");
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [editingVal, setEditingVal] = useState("");
 
+  const syncDraft = (val: string) => {
+    setDraftNew(val);
+    if (draftKey && onDraftChange) onDraftChange(draftKey, val);
+  };
+
   const handleAdd = () => {
     const clean = draftNew.trim();
     if (!clean) return;
-    onChange([...items, clean]);
-    setDraftNew("");
+    if (!items.includes(clean)) {
+      onChange([...items, clean]);
+    }
+    syncDraft("");
   };
 
   const startEdit = (idx: number) => {
@@ -80,7 +91,11 @@ function EditableStringList({
   const commitEdit = () => {
     if (editingIdx === null) return;
     const clean = editingVal.trim();
-    if (!clean) return;
+    if (!clean) {
+      setEditingIdx(null);
+      setEditingVal("");
+      return;
+    }
     const next = [...items];
     next[editingIdx] = clean;
     onChange(next);
@@ -103,6 +118,7 @@ function EditableStringList({
                 <Input
                   value={editingVal}
                   onChange={(e) => setEditingVal(e.target.value)}
+                  onBlur={commitEdit}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -166,12 +182,19 @@ function EditableStringList({
       <div className="flex gap-2">
         <Input
           value={draftNew}
-          onChange={(e) => setDraftNew(e.target.value)}
+          onChange={(e) => syncDraft(e.target.value)}
+          onBlur={handleAdd}
           placeholder={placeholder}
           className="bg-slate-800 border-slate-700 text-white text-xs"
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAdd())}
         />
-        <Button type="button" size="sm" onClick={handleAdd} className={addButtonClassName}>
+        <Button
+          type="button"
+          size="sm"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={handleAdd}
+          className={addButtonClassName}
+        >
           <Plus className="h-4 w-4 mr-1" /> Add
         </Button>
       </div>
@@ -207,6 +230,20 @@ export default function InstituteEditorModal({
 
   const [formData, setFormData] = useState<Partial<Institute>>({});
   const [activeTab, setActiveTab] = useState(initialTab);
+  const pendingListDraftsRef = useRef<Record<string, string>>({});
+
+  const syncListDraft = (key: string, val: string) => {
+    pendingListDraftsRef.current[key] = val;
+  };
+
+  const mergeListWithPending = (list: string[] | undefined, key: string): string[] => {
+    const clean = (list || []).map((s) => s.trim()).filter(Boolean);
+    const pending = (pendingListDraftsRef.current[key] || "").trim();
+    if (pending && !clean.includes(pending)) {
+      clean.push(pending);
+    }
+    return clean;
+  };
 
   // String draft maps so users/admins can backspace '0' completely and enter '0.1', '8.2', etc. smoothly
   const [ratingDrafts, setRatingDrafts] = useState<Record<RatingFieldKey, string>>({
@@ -258,6 +295,7 @@ export default function InstituteEditorModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    pendingListDraftsRef.current = {};
     setActiveTab(initialTab || "basic");
     setEditingPhotoId(null);
     resetCandidateForm();
@@ -658,8 +696,21 @@ export default function InstituteEditorModal({
     const hostel = parseInt(feeSeatDrafts.hostelPerYear || "0", 10) || 0;
     const estYear = feeSeatDrafts.establishedYear ? parseInt(feeSeatDrafts.establishedYear, 10) : formData.establishedYear;
 
+    const mergedAdvantages = mergeListWithPending(formData.advantages, "advantages");
+    const mergedDisadvantages = mergeListWithPending(formData.disadvantages, "disadvantages");
+    const mergedCourses = mergeListWithPending(formData.coursesOffered, "coursesOffered");
+    const mergedDomains = mergeListWithPending(formData.domainsOffered, "domainsOffered");
+    const mergedFaculty = mergeListWithPending(formData.facultyHighlights, "facultyHighlights");
+    const mergedRecruiters = mergeListWithPending(formData.placement?.topRecruiters, "topRecruiters");
+
     const completeInst = {
       ...formData,
+      __adminEdited: true,
+      advantages: mergedAdvantages,
+      disadvantages: mergedDisadvantages,
+      coursesOffered: mergedCourses,
+      domainsOffered: mergedDomains,
+      facultyHighlights: mergedFaculty,
       establishedYear: estYear,
       yearsInOperation: estYear ? Math.max(1, 2026 - estYear) : formData.yearsInOperation,
       totalStudentsEnrolled: feeSeatDrafts.totalStudentsEnrolled
@@ -677,6 +728,7 @@ export default function InstituteEditorModal({
       },
       placement: {
         ...(formData.placement as any),
+        topRecruiters: mergedRecruiters,
         highestPackageLPA: parseFloat(placementNumDrafts.highestPackageLPA || "0") || 0,
         averagePackageLPA: parseFloat(placementNumDrafts.averagePackageLPA || "0") || 0,
         medianPackageLPA: parseFloat(placementNumDrafts.medianPackageLPA || "0") || 0,
@@ -690,6 +742,7 @@ export default function InstituteEditorModal({
         formData.name.toLowerCase().replace(/[^a-z0-9]/g, "-") + "-" + Date.now().toString().slice(-4),
     } as Institute;
 
+    pendingListDraftsRef.current = {};
     onSave(completeInst);
     onClose();
   };
@@ -1082,6 +1135,9 @@ export default function InstituteEditorModal({
 
             {/* TAB 4: TEXT LISTS (PROS/CONS, COURSES, DOMAINS, FACULTY, RECRUITERS — ALL ADD + INLINE EDIT) */}
             <TabsContent value="proscons" className="space-y-6">
+              <div className="p-2.5 bg-emerald-950/30 border border-emerald-800/60 rounded-lg text-[11px] text-emerald-200">
+                Type any Advantage or Disadvantage below and click <strong>+ Add</strong> (or simply save — typed items are committed automatically).
+              </div>
               <EditableStringList
                 label="Advantages / Key Strengths"
                 labelClassName="text-xs font-semibold text-emerald-400"
@@ -1090,6 +1146,8 @@ export default function InstituteEditorModal({
                 placeholder="Add an advantage (e.g. Industry partnerships, top faculty)"
                 addButtonClassName="bg-emerald-600 hover:bg-emerald-700 text-xs text-white"
                 bulletClassName="text-emerald-400 font-bold"
+                draftKey="advantages"
+                onDraftChange={syncListDraft}
               />
 
               <div className="pt-4 border-t border-slate-800">
@@ -1101,6 +1159,8 @@ export default function InstituteEditorModal({
                   placeholder="Add a realistic drawback (e.g. Strict attendance, hostel waitlists)"
                   addButtonClassName="bg-amber-600 hover:bg-amber-700 text-xs text-white"
                   bulletClassName="text-amber-400 font-bold"
+                  draftKey="disadvantages"
+                  onDraftChange={syncListDraft}
                 />
               </div>
 
@@ -1111,6 +1171,8 @@ export default function InstituteEditorModal({
                   items={formData.coursesOffered || []}
                   onChange={(next) => setFormData((prev) => ({ ...prev, coursesOffered: next }))}
                   placeholder="e.g. BCA, BBA, B.Tech CSE, MBA"
+                  draftKey="coursesOffered"
+                  onDraftChange={syncListDraft}
                 />
 
                 <EditableStringList
@@ -1119,6 +1181,8 @@ export default function InstituteEditorModal({
                   items={formData.domainsOffered || []}
                   onChange={(next) => setFormData((prev) => ({ ...prev, domainsOffered: next }))}
                   placeholder="e.g. Computer Applications & AI, Management"
+                  draftKey="domainsOffered"
+                  onDraftChange={syncListDraft}
                 />
               </div>
 
@@ -1129,6 +1193,8 @@ export default function InstituteEditorModal({
                   items={formData.facultyHighlights || []}
                   onChange={(next) => setFormData((prev) => ({ ...prev, facultyHighlights: next }))}
                   placeholder="Add official faculty disclosure or department highlight"
+                  draftKey="facultyHighlights"
+                  onDraftChange={syncListDraft}
                 />
 
                 <EditableStringList
@@ -1142,6 +1208,8 @@ export default function InstituteEditorModal({
                     }))
                   }
                   placeholder="e.g. Google, Microsoft, TCS, ProDesk IT"
+                  draftKey="topRecruiters"
+                  onDraftChange={syncListDraft}
                 />
               </div>
 

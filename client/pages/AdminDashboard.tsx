@@ -371,20 +371,21 @@ export default function AdminDashboard() {
   // Save Institute from Editor
   const handleSaveInstituteFromEditor = (savedInst: Institute) => {
     if (!ensureActiveSession()) return;
-    const existingIndex = institutes.findIndex((i) => i.id === savedInst.id);
+    const stampedInst = { ...savedInst, __adminEdited: true };
+    const existingIndex = institutes.findIndex((i) => i.id === stampedInst.id);
     let updated: Institute[];
     if (existingIndex !== -1) {
       updated = [...institutes];
-      updated[existingIndex] = savedInst;
+      updated[existingIndex] = stampedInst;
       toast({
         title: "Institute Updated",
-        description: `Profile for ${savedInst.name} successfully saved.`,
+        description: `Profile for ${stampedInst.name} successfully saved.`,
       });
     } else {
-      updated = [savedInst, ...institutes];
+      updated = [stampedInst, ...institutes];
       toast({
         title: "Institute Added",
-        description: `${savedInst.name} added to the directory.`,
+        description: `${stampedInst.name} added to the directory.`,
       });
     }
 
@@ -405,6 +406,7 @@ export default function AdminDashboard() {
         );
         return {
           ...i,
+          __adminEdited: true,
           placement: {
             ...i.placement,
             status: nextStatus as any,
@@ -438,6 +440,7 @@ export default function AdminDashboard() {
         );
         return {
           ...i,
+          __adminEdited: true,
           audit: {
             ...i.audit,
             status: nextStatus as any,

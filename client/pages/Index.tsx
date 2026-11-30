@@ -38,6 +38,17 @@ export default function Index() {
       if (!cancelled) {
         setAllInstitutes(mod.loadInstitutes());
       }
+      const refresh = () => {
+        if (!cancelled) {
+          setAllInstitutes(mod.loadInstitutes());
+        }
+      };
+      window.addEventListener("institutes-updated", refresh);
+      window.addEventListener("storage", refresh);
+      return () => {
+        window.removeEventListener("institutes-updated", refresh);
+        window.removeEventListener("storage", refresh);
+      };
     });
     return () => {
       cancelled = true;
@@ -105,18 +116,18 @@ export default function Index() {
       icon: Building,
       title: "Schools & Colleges Directory",
       description:
-        "500+ mapped schools & colleges with verified placement records and fees.",
-      color: "from-blue-600 to-indigo-600",
+        "2,300+ mapped schools & colleges with verified placement records and fees.",
+      color: "from-blue-600 to-blue-700",
       href: "/institutes",
       badge: "Verified Registry",
-      highlight: `${allInstitutes.length || 85}+ Campuses`,
+      highlight: `${allInstitutes.length || 2300}+ Campuses`,
     },
     {
       icon: Scale,
       title: "Compare",
       description:
         "Compare actual packages, pros, cons, reviews & ratings cleanly.",
-      color: "from-indigo-600 to-purple-600",
+      color: "from-blue-600 to-blue-700",
       href: "/compare",
       badge: "Compare",
       highlight: "Direct Metrics Comparison",
@@ -126,7 +137,7 @@ export default function Index() {
       title: "By Career Goal",
       description:
         "Step-by-step milestone roadmap from Class 8/10/12th to your dream role.",
-      color: "from-purple-600 to-pink-600",
+      color: "from-blue-600 to-blue-700",
       href: "/jobs/by-goal",
       badge: "Goal Roadmap",
       highlight: "Step-by-Step Path",
@@ -136,7 +147,7 @@ export default function Index() {
       title: "By Subject & Interest",
       description:
         "Discover careers, exams & degrees matching Indian subjects you enjoy.",
-      color: "from-pink-500 to-rose-500",
+      color: "from-blue-600 to-blue-700",
       href: "/jobs/by-interest",
       badge: "Passion Driven",
       highlight: "Aligned with NEP 2020",
@@ -178,11 +189,9 @@ export default function Index() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-background via-background to-muted/20 border-b border-border/50">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5 pointer-events-none" />
-        
+      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/40 via-background to-background dark:from-blue-950/20 dark:via-background dark:to-background border-b border-border/50">
         {/* Subtle Map Coordinate Grid */}
-        <div className="absolute inset-0 map-grid-pattern opacity-40 pointer-events-none" />
+        <div className="absolute inset-0 map-grid-pattern opacity-30 pointer-events-none" />
 
         <div className="container relative px-3 sm:px-4 pt-4 pb-6 sm:pt-10 sm:pb-12 max-w-6xl mx-auto space-y-4 sm:space-y-7">
           {/* Header Layout: Compact mobile heading & subtitle (no redundant top tagline clutter) */}
@@ -190,7 +199,7 @@ export default function Index() {
             <div className="text-left max-w-xl">
               <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
                 <span>{getText("hero_title_1")} </span>
-                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <span className="text-blue-600 dark:text-blue-400">
                   {getText("hero_title_2")}
                 </span>
               </h1>
@@ -200,33 +209,29 @@ export default function Index() {
                 {getText("hero_subtitle")}
               </p>
               <div className="flex items-center md:justify-end gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>{allInstitutes.length || 85}+ Verified Institutions Active</span>
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                <span>{allInstitutes.length || 2300}+ Mapped Indian Institutions</span>
               </div>
             </div>
           </div>
 
-          {/* 4 Core Features in a 2x2 Matrix Grid (2-col even on phones, compact sizing) */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 text-left pt-1">
+          {/* 4 Core Features in a 2x2 Matrix Grid (thumb-friendly tap targets on phones) */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 text-left pt-1">
             {coreFeatures.map((feature, index) => (
               <Card
                 key={index}
-                className="group relative overflow-hidden border border-border/80 hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm"
+                className="group relative overflow-hidden border border-border/80 hover:border-blue-500/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm min-h-[154px] sm:min-h-[176px]"
               >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity`}
-                />
+                <div className="absolute inset-0 bg-blue-500/[0.02] group-hover:bg-blue-500/[0.05] transition-colors" />
 
-                <CardHeader className="relative p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
+                <CardHeader className="relative p-3 sm:p-4 space-y-1.5 sm:space-y-2">
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                      <div
-                        className={`p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-gradient-to-br ${feature.color} text-white shadow-sm shrink-0`}
-                      >
-                        <feature.icon className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                      <div className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-blue-600 dark:bg-blue-500 text-white shadow-sm shrink-0">
+                        <feature.icon className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-xs sm:text-base font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
+                        <h2 className="text-[13px] sm:text-base font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
                           {feature.title}
                         </h2>
                         <span className="hidden sm:inline-block text-[11px] font-semibold text-blue-600 dark:text-blue-400">
@@ -243,11 +248,11 @@ export default function Index() {
                   </CardDescription>
                 </CardHeader>
 
-                <CardContent className="relative p-2.5 pt-0 sm:p-4 sm:pt-0">
+                <CardContent className="relative p-3 pt-0 sm:p-4 sm:pt-0">
                   <Link to={feature.href}>
-                    <Button className="w-full text-[11px] sm:text-xs h-7 sm:h-8 px-2 font-semibold" variant="outline">
+                    <Button className="w-full text-xs h-9 sm:h-9 px-3 font-semibold border-blue-500/25 hover:border-blue-500/50 hover:bg-blue-50 dark:hover:bg-blue-950/40" variant="outline">
                       Explore
-                      <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 ml-1 group-hover:translate-x-0.5 transition-transform text-blue-600 dark:text-blue-400" />
+                      <ArrowRight className="h-3.5 w-3.5 ml-1.5 group-hover:translate-x-0.5 transition-transform text-blue-600 dark:text-blue-400" />
                     </Button>
                   </Link>
                 </CardContent>
@@ -255,7 +260,7 @@ export default function Index() {
             ))}
           </div>
 
-          {/* Compact Trust Stats Bar */}
+          {/* Compact Trust Stats Bar (calm single-hue palette) */}
           <div className="grid grid-cols-4 gap-2 sm:gap-4 pt-3 sm:pt-5 border-t border-border/60 max-w-4xl mx-auto">
             <div className="text-center p-1.5 sm:p-2">
               <div className="text-base sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">
@@ -264,19 +269,19 @@ export default function Index() {
               <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{getText("stat_jobs")}</div>
             </div>
             <div className="text-center p-1.5 sm:p-2">
-              <div className="text-base sm:text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
-                {animatedNumbers.institutesMapped || 85}+
+              <div className="text-base sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">
+                {animatedNumbers.institutesMapped || 2300}+
               </div>
               <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{getText("stat_institutes")}</div>
             </div>
             <div className="text-center p-1.5 sm:p-2">
-              <div className="text-base sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              <div className="text-base sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">
                 {animatedNumbers.successStories.toLocaleString()}+
               </div>
               <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{getText("stat_success")}</div>
             </div>
             <div className="text-center p-1.5 sm:p-2">
-              <div className="text-base sm:text-2xl font-extrabold text-purple-600 dark:text-purple-400">
+              <div className="text-base sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">
                 {animatedNumbers.students.toLocaleString()}+
               </div>
               <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{getText("stat_students")}</div>
@@ -297,12 +302,15 @@ export default function Index() {
                   <h2 className="text-sm sm:text-lg font-bold text-foreground">Verified Institutes</h2>
                 </div>
                 <Link to="/institutes" className="inline-flex items-center min-h-[28px] text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                  View All ({allInstitutes.length || 85}+) →
+                  View All ({allInstitutes.length || 2300}+) →
                 </Link>
               </div>
 
               <div className="space-y-2.5">
-                {allInstitutes.slice(0, 4).map((inst) => (
+                {allInstitutes
+                  .filter((i) => i.audit?.status === "verified" || i.placement?.status === "verified")
+                  .slice(0, 4)
+                  .map((inst) => (
                   <Card
                     key={inst.id}
                     onClick={() => handleOpenInstituteModal(inst)}
@@ -409,8 +417,8 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Compact Verification & Anti-Manipulation Call-to-Action */}
-      <section className="py-5 sm:py-10 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white">
+      {/* Compact Verification & Anti-Manipulation Call-to-Action (single calm tone) */}
+      <section className="py-5 sm:py-10 bg-blue-700 dark:bg-blue-950 border-t border-blue-600/30 text-white">
         <div className="container px-3 sm:px-4 max-w-3xl mx-auto text-center space-y-2 sm:space-y-3">
           <Badge className="bg-white/20 text-white text-[10px] px-2 py-0.5 backdrop-blur-md">
             Official Anti-Manipulation Guarantee

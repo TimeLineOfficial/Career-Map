@@ -678,7 +678,12 @@ export default function CareerByGoal() {
     }
 
     setCurrentStep("results");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentStep]);
 
   const resetFlow = () => {
     setCurrentStep("goal");
@@ -723,7 +728,7 @@ export default function CareerByGoal() {
     const currentIndex = visibleSteps.indexOf(currentStep);
 
     return (
-      <div className="flex items-center justify-center mb-4 sm:mb-6 gap-1 sm:gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center justify-center mb-3 sm:mb-5 gap-1 sm:gap-2 overflow-x-auto pt-3 pb-2 px-2">
         {visibleSteps.map((step, index) => {
           const isActive = currentStep === step;
           const isCompleted = currentIndex > index;
@@ -756,7 +761,7 @@ export default function CareerByGoal() {
                     w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm transition-all
                     ${
                       isActive
-                        ? "bg-blue-600 text-white scale-105 shadow-md ring-2 ring-blue-400"
+                        ? "bg-blue-600 text-white shadow-md ring-2 ring-blue-400"
                         : isCompleted
                           ? "bg-green-600 text-white group-hover:scale-105"
                           : "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 group-hover:bg-gray-300"
@@ -1281,11 +1286,11 @@ export default function CareerByGoal() {
               </span>
               {personalDetails.name && <span> for {personalDetails.name}</span>}
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center w-full">
               <Button
                 onClick={generateResults}
                 size="lg"
-                className="career-map-generate-btn bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700 text-white px-8 py-3 text-lg font-bold shadow-lg hover:shadow-xl transition-all duration-200"
+                className="career-map-generate-btn bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700 text-white px-5 sm:px-8 py-3 h-auto min-h-[44px] w-full sm:w-auto max-w-full whitespace-normal text-center leading-snug text-sm sm:text-base font-bold shadow-lg hover:shadow-xl transition-all duration-200"
               >
                 🗺️ Generate My Personalized Career Map
               </Button>
@@ -1310,36 +1315,33 @@ export default function CareerByGoal() {
     const selectedGoal = careerGoals.find((g) => g.id === selectedOptions.goal);
 
     return (
-      <div className="space-y-8">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-gray-100">
-            Your Personalized Career Roadmap
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300">
-            Goal:{" "}
-            <span className="font-bold text-blue-600">
-              {selectedGoal?.title}
-            </span>
-            {personalDetails.name && <span> for {personalDetails.name}</span>}
-          </p>
-          <p className="text-gray-600 dark:text-gray-300">
-            {mapStageToProfileLevel(selectedOptions.stage)} → {selectedOptions.stream}
-            {selectedOptions.course && ` → ${selectedOptions.course}`}
-          </p>
+      <div className="space-y-4 sm:space-y-6 w-full overflow-x-hidden">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-muted/40 border rounded-lg px-3 py-2">
+          <span className="font-bold text-blue-600">
+            {selectedGoal?.title || selectedOptions.course || selectedOptions.stream}
+          </span>
+          {personalDetails.name && (
+            <span className="text-muted-foreground">• For {personalDetails.name}</span>
+          )}
+          <span className="text-muted-foreground">
+            ({mapStageToProfileLevel(selectedOptions.stage)}
+            {selectedOptions.stream ? ` → ${selectedOptions.stream}` : ""}
+            {selectedOptions.course ? ` → ${selectedOptions.course}` : ""})
+          </span>
         </div>
 
         {/* Personal Summary */}
         {(personalDetails.name ||
           personalDetails.currentSkills.length > 0 ||
           personalDetails.experienceLevel) && (
-          <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
-            <CardHeader>
-              <CardTitle className="text-center">
+          <Card className="bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/70 dark:border-blue-900">
+            <CardHeader className="p-3 sm:p-4 pb-1.5">
+              <CardTitle className="text-sm sm:text-base text-center">
                 Personal Profile Summary
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-4 text-sm">
+            <CardContent className="p-3 sm:p-4 pt-1">
+              <div className="grid md:grid-cols-2 gap-2 text-xs sm:text-sm">
                 {personalDetails.name && (
                   <div>
                     <strong>Name:</strong> {personalDetails.name}

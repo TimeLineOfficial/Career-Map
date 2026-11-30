@@ -66,6 +66,7 @@ import {
   getUniqueCategories,
 } from "../lib/indian-subjects-dataset";
 import AdvancedCareerMapping from "../components/AdvancedCareerMapping";
+import DynamicCareerMap from "../components/DynamicCareerMap";
 
 const categoryIcons = {
   Science: FlaskConical,
@@ -114,6 +115,7 @@ export default function CareerByInterest() {
   const [showAdvancedMapping, setShowAdvancedMapping] = useState(false);
   const [selectedCareerForMapping, setSelectedCareerForMapping] =
     useState<string>("");
+  const [activeRoadmapCareer, setActiveRoadmapCareer] = useState<string>("");
   const [currentView, setCurrentView] = useState<"subjects" | "interests">(
     "subjects",
   );
@@ -192,24 +194,42 @@ export default function CareerByInterest() {
       return;
     }
 
-    // Create comprehensive career matches based on selected subjects
-    const matches = selectedSubjects.flatMap((subjectName) => {
+    // Create comprehensive career matches across BOTH Academic Subjects & General Interests
+    const matches = selectedSubjects.flatMap<any>((subjectName) => {
       const subject = indianSubjectsDataset.find((s) => s.name === subjectName);
-      if (!subject) return [];
+      if (subject) {
+        return subject.career_paths.map((path) => ({
+          path,
+          subject: subject.name,
+          category: subject.category,
+          description: subject.description,
+          difficulty: subject.difficulty,
+          trending: subject.trending,
+          skills: subject.related_skills,
+          job_prospects: subject.job_prospects,
+          education_requirements: [subject.level],
+          growth_potential: subject.trending ? "high" : "medium",
+          salary_range: generateSalaryRange(path, subject.category),
+          match_score: calculateMatchScore(subject, selectedSubjects.length),
+        }));
+      }
 
-      return subject.career_paths.map((path, index) => ({
-        path: path,
-        subject: subject.name,
-        category: subject.category,
-        description: subject.description,
-        difficulty: subject.difficulty,
-        trending: subject.trending,
-        skills: subject.related_skills,
-        job_prospects: subject.job_prospects,
-        education_requirements: [subject.level],
-        growth_potential: subject.trending ? "high" : "medium",
-        salary_range: generateSalaryRange(path, subject.category),
-        match_score: calculateMatchScore(subject, selectedSubjects.length),
+      const interest = allExtendedInterests.find((i) => i.name === subjectName);
+      if (!interest) return [];
+
+      return interest.career_paths.map((path) => ({
+        path,
+        subject: interest.name,
+        category: interest.category,
+        description: `${interest.name} connects directly to ${path} with ${interest.growth_potential} career growth potential.`,
+        difficulty: "Medium",
+        trending: Boolean(interest.trending),
+        skills: (interest.related_skills || interest.keywords || []).slice(0, 5),
+        job_prospects: [interest.salary_range, `${interest.growth_potential} growth potential`],
+        education_requirements: (interest.education_levels || []).slice(0, 2),
+        growth_potential: interest.growth_potential || "medium",
+        salary_range: interest.salary_range || generateSalaryRange(path, interest.category),
+        match_score: interest.trending ? 88 : 76,
       }));
     });
 
@@ -221,8 +241,11 @@ export default function CareerByInterest() {
       )
       .sort((a, b) => b.match_score - a.match_score);
 
-    setCareerMatches(uniqueMatches.slice(0, 20)); // Top 20 matches
+    const topMatches = uniqueMatches.slice(0, 20);
+    setCareerMatches(topMatches);
+    setActiveRoadmapCareer(topMatches[0]?.path || selectedSubjects[0] || "Software Engineering");
     setShowResults(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const generateSalaryRange = (
@@ -599,20 +622,28 @@ export default function CareerByInterest() {
         </div>
 
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="flex-1">
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-1"
+            onClick={() => {
+              setSelectedCareerForMapping(match.path);
+              setShowAdvancedMapping(true);
+            }}
+          >
             <BookOpen className="w-4 h-4 mr-1" />
             Learn More
           </Button>
           <Button
             size="sm"
             onClick={() => {
-              setSelectedCareerForMapping(match.path);
-              setShowAdvancedMapping(true);
+              setActiveRoadmapCareer(match.path);
+              document.getElementById("interest-career-map-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className="flex-1"
           >
             <ArrowRight className="w-4 h-4 mr-1" />
-            Get Roadmap
+            Career Map
           </Button>
         </div>
       </CardContent>
@@ -621,33 +652,64 @@ export default function CareerByInterest() {
 
   if (showResults) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              🎯 Your Career Matches
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-5 sm:py-8">
+        <div className="container mx-auto px-3 sm:px-4 max-w-6xl space-y-6">
+          <div className="text-center">
+            <h1 className="text-2xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              🎯 Your Career Matches & Path
             </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-300 mb-2">
-              Based on your selected subjects:
+            <p className="text-sm sm:text-lg text-gray-600 dark:text-gray-300 mb-2">
+              Based on your selected subjects & interests:
             </p>
-            <div className="flex flex-wrap justify-center gap-2 mb-4">
+            <div className="flex flex-wrap justify-center gap-1.5 mb-3">
               {selectedSubjects.map((subject, i) => (
-                <Badge key={i} variant="default" className="text-sm">
+                <Badge key={i} variant="default" className="text-xs">
                   {subject}
                 </Badge>
               ))}
             </div>
-            <div className="flex flex-wrap gap-3 justify-center">
-              <Button onClick={() => setShowResults(false)} variant="outline">
+            <div className="flex flex-wrap gap-2 justify-center">
+              <Button size="sm" onClick={() => setShowResults(false)} variant="outline">
                 Back to Selection
               </Button>
-              <Button onClick={clearSelection} variant="outline">
+              <Button size="sm" onClick={clearSelection} variant="outline">
                 Start Over
               </Button>
             </div>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {careerMatches.length > 0 && (
+            <Card id="interest-career-map-section" className="border border-blue-200 dark:border-blue-900 shadow-sm">
+              <CardHeader className="p-3.5 sm:p-5 pb-2">
+                <CardTitle className="text-base sm:text-xl flex items-center gap-2">
+                  <Target className="w-5 h-5 text-blue-600 shrink-0" />
+                  Step-by-Step Career Path: {activeRoadmapCareer || careerMatches[0]?.path}
+                </CardTitle>
+                <div className="flex flex-wrap gap-1.5 pt-2">
+                  {careerMatches.slice(0, 8).map((m, idx) => (
+                    <Button
+                      key={idx}
+                      type="button"
+                      size="sm"
+                      variant={activeRoadmapCareer === m.path ? "default" : "outline"}
+                      onClick={() => setActiveRoadmapCareer(m.path)}
+                      className="text-xs h-7 px-2.5"
+                    >
+                      {m.path}
+                    </Button>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent className="p-3.5 sm:p-5 pt-2">
+                <DynamicCareerMap
+                  currentStage="class_11_12"
+                  goal={activeRoadmapCareer || careerMatches[0]?.path || "Software Engineer"}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {careerMatches.map((match, index) => (
               <CareerMatchCard key={index} match={match} index={index} />
             ))}

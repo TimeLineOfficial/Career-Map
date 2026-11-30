@@ -30,7 +30,7 @@ export default function EnhancedNavigation() {
         {
           label: "Institutes Directory",
           href: "/institutes",
-          description: "Search 500+ schools and colleges with verified placement data",
+          description: "Search 2,300+ schools and colleges with verified placement data",
         },
         {
           label: "Compare",

@@ -13,6 +13,8 @@
 
 import { sanitizeInput, logSecurityEvent } from "./security-service";
 import { citySeedInstitutes } from "./institutes-seed-cities";
+import { buildIndia800Institutes } from "./institutes-seed-india-800";
+import { callSupabaseRpc, isSupabaseConfigured } from "./supabase-admin";
 
 export type InstituteType = "college" | "school" | "university";
 export type EducationLevel = "class_8_10" | "class_11_12" | "ug" | "pg" | "diploma" | "phd";
@@ -173,6 +175,73 @@ export interface Institute {
   studentCommunityRating?: number; // Calculated average of student reviews out of 10.0
   rankScore: number; // 1-100 calculated ranking
   featured: boolean;
+  __adminEdited?: boolean;
+}
+
+export function isAlwaysVerifiedInstitution(
+  inst: Pick<Institute, "name" | "ownershipType">
+): boolean {
+  const n = (inst.name || "").toLowerCase();
+  return n.includes("invertis") || n.includes("microtek") || inst.ownershipType === "central_govt";
+}
+
+function clamp10(v: number): number {
+  return Math.max(1.0, Math.min(10.0, Math.round(v * 10) / 10));
+}
+
+export function applyGovernanceAndVerificationPolicy(inst: Institute): Institute {
+  if (inst.__adminEdited) {
+    return inst;
+  }
+  const isSchool = inst.type === "school";
+  if (isAlwaysVerifiedInstitution(inst)) {
+    return {
+      ...inst,
+      placement: isSchool
+        ? inst.placement
+        : {
+            ...inst.placement,
+            status: "verified",
+            badgeNotice:
+              inst.placement.status === "verified" && inst.placement.badgeNotice
+                ? inst.placement.badgeNotice
+                : `Verified Institutional Records: Benchmarks & placement data verified for ${inst.shortName || inst.name}.`,
+          },
+      audit: {
+        ...inst.audit,
+        status: "verified",
+        badgeNotice:
+          inst.audit.status === "verified" && inst.audit.badgeNotice
+            ? inst.audit.badgeNotice
+            : `Verified Institutional Profile: Confirmed official website and academic records for ${inst.shortName || inst.name}.`,
+      },
+    };
+  }
+  return {
+    ...inst,
+    ratings: {
+      overall: clamp10((inst.ratings?.overall ?? 7) - 2.0),
+      faculty: clamp10((inst.ratings?.faculty ?? 7) - 2.0),
+      infrastructure: clamp10((inst.ratings?.infrastructure ?? 7) - 2.0),
+      studentCaliber: clamp10((inst.ratings?.studentCaliber ?? 7) - 2.0),
+      sportsAndExtracurricular: clamp10((inst.ratings?.sportsAndExtracurricular ?? 7) - 2.0),
+      techLevel: clamp10((inst.ratings?.techLevel ?? 7) - 2.0),
+    },
+    placement: isSchool
+      ? inst.placement
+      : {
+          ...inst.placement,
+          status: "unverified",
+          badgeNotice:
+            "⚠️ Unverified Placement: Public / self-reported institution metrics pending formal corporate verification.",
+        },
+    audit: {
+      ...inst.audit,
+      status: "unverified",
+      badgeNotice:
+        "⚠️ Audit Pending: On-site campus verification has not yet been completed by CareerMap.",
+    },
+  };
 }
 
 export function resolveAssetUrl(url?: string): string {
@@ -288,7 +357,7 @@ export interface DirectApplication {
 }
 
 // Initial Seed Institutes Database
-export const initialInstitutes: Institute[] = [
+const _baseNineAndCities: Institute[] = [
   {
     id: "iit-delhi",
     name: "Indian Institute of Technology Delhi (IITD)",
@@ -1491,149 +1560,229 @@ export const initialInstitutes: Institute[] = [
   ...citySeedInstitutes,
 ];
 
-// Local Storage Keys for User & Admin Mutations
+const _rawSeedWithIndia = (() => {
+  const existingNames = new Set<string>(
+    _baseNineAndCities.map((inst) => (inst.name || "").trim().toLowerCase())
+  );
+  const extra800 = buildIndia800Institutes(existingNames);
+  // Place Invertis University right after the initial flagship institutions so it is easy to discover
+  return [
+    _baseNineAndCities[0],
+    extra800[0],
+    ..._baseNineAndCities.slice(1),
+    ...extra800.slice(1),
+  ].map(applyGovernanceAndVerificationPolicy);
+})();
+
+export const initialInstitutes: Institute[] = _rawSeedWithIndia;
+
+const SEEDED_BY_ID = new Map<string, Institute>(
+  initialInstitutes.map((inst) => [inst.id, inst])
+);
+
+// Local Storage Keys for Delta Overrides (fast & quota-safe for 2,300+ institutions)
 const INSTITUTES_STORAGE_KEY = "cm_institutes_data_v2";
+const OVERRIDES_STORAGE_KEY = "cm_institute_overrides_v3";
+const DELETED_IDS_STORAGE_KEY = "cm_institute_deleted_v3";
 const SEED_REVISION_KEY = "cm_seed_revision_v1";
-const CURRENT_SEED_REVISION = "2026-11-29-r4";
+const CURRENT_SEED_REVISION = "2026-11-30-r5";
 const VERIFICATION_REQUESTS_KEY = "cm_verification_requests_v2";
 const AUDIT_REQUESTS_KEY = "cm_audit_requests_v2";
 const NEW_INSTITUTES_KEY = "cm_new_institute_requests_v2";
 const STUDENT_APPLICATIONS_KEY = "cm_student_applications_v2";
 
-export function loadInstitutes(): Institute[] {
+function readOverridesMap(): Record<string, Institute> {
   try {
-    const raw = localStorage.getItem(INSTITUTES_STORAGE_KEY);
-    if (!raw) {
-      saveInstitutes(initialInstitutes);
-      localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
-      return initialInstitutes;
-    }
-    const list: Institute[] = JSON.parse(raw);
+    const raw = localStorage.getItem(OVERRIDES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function readDeletedIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DELETED_IDS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function sanitizeOverrideInst(inst: Institute): Institute {
+  const clean = { ...inst };
+  if (clean.contact?.whatsapp && !hasVerifiedWhatsapp(clean.contact.whatsapp, clean.contact.phone)) {
+    clean.contact = { ...clean.contact, whatsapp: "" };
+  }
+  if (!clean.reviews) clean.reviews = [];
+  if (clean.type === "school" && clean.placement?.students?.length) {
+    clean.placement = {
+      ...clean.placement,
+      students: [],
+      lastYearPlacementRate: 0,
+      allTimePlacementRate: 0,
+      averagePackageLPA: 0,
+      badgeNotice:
+        "Schools focus on 10th and 12th Board examinations and premier university entrance tests. Job placement packages are not applicable.",
+    };
+  }
+  return clean;
+}
+
+function migrateLegacyStorageIfNeeded(): void {
+  try {
     const savedRev = localStorage.getItem(SEED_REVISION_KEY);
-    const needsSeedRefresh = savedRev !== CURRENT_SEED_REVISION;
-    let modified = needsSeedRefresh;
+    const legacyRaw = localStorage.getItem(INSTITUTES_STORAGE_KEY);
 
-    // 0. Merge any newly added city/seed institutes and enrich missing seed metadata
-    const seedById = new Map(initialInstitutes.map((s) => [s.id, s]));
-    const existingIds = new Set(list.map((i) => i.id));
-    for (const seedInst of initialInstitutes) {
-      if (!existingIds.has(seedInst.id)) {
-        list.push(seedInst);
-        modified = true;
-      }
-    }
-
-    // Migrate any legacy data from local storage
-    list.forEach((inst) => {
-      const seedMatch = seedById.get(inst.id);
-      if (seedMatch) {
-        if (needsSeedRefresh) {
-          inst.name = seedMatch.name;
-          inst.shortName = seedMatch.shortName;
-          inst.coursesOffered = seedMatch.coursesOffered || inst.coursesOffered;
-          inst.domainsOffered = seedMatch.domainsOffered || inst.domainsOffered;
-          inst.facultyHighlights = seedMatch.facultyHighlights || inst.facultyHighlights;
-          inst.publicDisclosureNote = seedMatch.publicDisclosureNote || inst.publicDisclosureNote;
-          // Refresh default seed cover while keeping any custom admin-uploaded photos
-          if (!inst.heroImageUrl || !inst.heroImageUrl.startsWith("data:")) {
-            inst.heroImageUrl = seedMatch.heroImageUrl;
-          }
-          const customPhotos = (inst.photos || []).filter((p) => !p.id.endsWith("_p1") && !p.url.includes("unsplash.com"));
-          inst.photos = [...(seedMatch.photos || []), ...customPhotos];
-          // Refresh placement metrics & seed students while keeping any manually added admin student records
-          const adminAddedStudents = (inst.placement?.students || []).filter((st) => st.id.startsWith("adm_st_"));
-          inst.placement = {
-            ...seedMatch.placement,
-            students: [...(seedMatch.placement.students || []), ...adminAddedStudents],
-          };
-        } else {
-          if (!inst.coursesOffered && seedMatch.coursesOffered) {
-            inst.coursesOffered = seedMatch.coursesOffered;
-            modified = true;
-          }
-          if (!inst.domainsOffered && seedMatch.domainsOffered) {
-            inst.domainsOffered = seedMatch.domainsOffered;
-            modified = true;
-          }
-          if (!inst.facultyHighlights && seedMatch.facultyHighlights) {
-            inst.facultyHighlights = seedMatch.facultyHighlights;
-            modified = true;
-          }
-          if (!inst.publicDisclosureNote && seedMatch.publicDisclosureNote) {
-            inst.publicDisclosureNote = seedMatch.publicDisclosureNote;
-            modified = true;
-          }
-          if (seedMatch.heroImageUrl && (!inst.heroImageUrl || inst.heroImageUrl.includes("unsplash.com"))) {
-            inst.heroImageUrl = seedMatch.heroImageUrl;
-            modified = true;
-          }
-          if (inst.photos && inst.photos.some((p) => p.url.includes("unsplash.com"))) {
-            inst.photos = seedMatch.photos;
-            modified = true;
-          }
+    if (legacyRaw) {
+      const legacyList: Institute[] = JSON.parse(legacyRaw);
+      const overrides = readOverridesMap();
+      for (const item of legacyList) {
+        if (!item?.id) continue;
+        const seeded = SEEDED_BY_ID.get(item.id);
+        if (!seeded) {
+          overrides[item.id] = sanitizeOverrideInst({ ...item, __adminEdited: true });
+        } else if (
+          item.__adminEdited ||
+          (item.reviews && item.reviews.length > (seeded.reviews?.length || 0)) ||
+          (item.placement?.students || []).some((st) => st.id?.startsWith("adm_st_"))
+        ) {
+          overrides[item.id] = sanitizeOverrideInst(item);
         }
       }
-      if (inst.contact?.whatsapp && !hasVerifiedWhatsapp(inst.contact.whatsapp, inst.contact.phone)) {
-        inst.contact.whatsapp = "";
-        modified = true;
-      }
-      // 1. Migrate rating scale (if ratings <= 5.0, multiply by 2 for 10.0 scale)
-      if (inst.ratings && inst.ratings.overall <= 5.0) {
-        inst.ratings.overall = Math.round(inst.ratings.overall * 2 * 10) / 10;
-        inst.ratings.faculty = Math.round(inst.ratings.faculty * 2 * 10) / 10;
-        inst.ratings.infrastructure = Math.round(inst.ratings.infrastructure * 2 * 10) / 10;
-        inst.ratings.studentCaliber = Math.round(inst.ratings.studentCaliber * 2 * 10) / 10;
-        inst.ratings.sportsAndExtracurricular = Math.round(inst.ratings.sportsAndExtracurricular * 2 * 10) / 10;
-        inst.ratings.techLevel = Math.round(inst.ratings.techLevel * 2 * 10) / 10;
-        modified = true;
-      }
-      // 2. Ensure ownership fields
-      if (!inst.ownershipType) {
-        inst.ownershipType = inst.name.toLowerCase().includes("iit") || inst.name.toLowerCase().includes("srcc") ? "central_govt" : inst.type === "school" ? "private" : "state_govt";
-        modified = true;
-      }
-      if (!inst.institutionCategory) {
-        inst.institutionCategory = inst.ownershipType === "private" || inst.ownershipType === "international" ? "private" : "government";
-        modified = true;
-      }
-      if (!inst.totalStudentsEnrolled) {
-        inst.totalStudentsEnrolled = inst.type === "school" ? 4500 : 9200;
-        modified = true;
-      }
-      if (!inst.seatMatrix) {
-        inst.seatMatrix = { availableSeats: Math.floor(inst.totalStudentsEnrolled * 0.15), totalSeats: Math.floor(inst.totalStudentsEnrolled * 0.25) };
-        modified = true;
-      }
-      // 3. Ensure reviews array
-      if (!inst.reviews) {
-        inst.reviews = [];
-        modified = true;
-      }
-      // 4. For schools, clear placement job records
-      if (inst.type === "school" && inst.placement && inst.placement.students && inst.placement.students.length > 0) {
-        inst.placement.students = [];
-        inst.placement.lastYearPlacementRate = 0;
-        inst.placement.allTimePlacementRate = 0;
-        inst.placement.averagePackageLPA = 0;
-        inst.placement.badgeNotice = "Schools focus on 10th and 12th Board examinations and premier university entrance tests. Job placement packages are not applicable.";
-        modified = true;
-      }
-    });
-
-    if (modified) {
-      saveInstitutes(list);
+      localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+      localStorage.removeItem(INSTITUTES_STORAGE_KEY);
     }
-    if (needsSeedRefresh) {
+
+    if (savedRev !== CURRENT_SEED_REVISION) {
       localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
     }
-    return list;
+  } catch {
+    // Ignore storage migration errors cleanly
+  }
+}
+
+export function loadInstitutes(): Institute[] {
+  try {
+    migrateLegacyStorageIfNeeded();
+    const overrides = readOverridesMap();
+    const deleted = readDeletedIds();
+
+    const customCreated: Institute[] = [];
+    for (const [id, inst] of Object.entries(overrides)) {
+      if (!SEEDED_BY_ID.has(id) && !deleted.has(id)) {
+        customCreated.push(sanitizeOverrideInst(inst));
+      }
+    }
+
+    const mergedSeeds: Institute[] = [];
+    for (const seed of initialInstitutes) {
+      if (deleted.has(seed.id)) continue;
+      const override = overrides[seed.id];
+      mergedSeeds.push(override ? sanitizeOverrideInst(override) : seed);
+    }
+
+    return [...customCreated, ...mergedSeeds];
   } catch {
     return initialInstitutes;
   }
 }
 
+function hasInstituteChangedFromSeed(inst: Institute, seed: Institute): boolean {
+  if (inst === seed) return false;
+  if (inst.__adminEdited) return true;
+  if ((inst.reviews?.length || 0) !== (seed.reviews?.length || 0)) return true;
+  if (inst.placement?.status !== seed.placement?.status) return true;
+  if (inst.audit?.status !== seed.audit?.status) return true;
+  if ((inst.advantages?.length || 0) !== (seed.advantages?.length || 0)) return true;
+  if ((inst.disadvantages?.length || 0) !== (seed.disadvantages?.length || 0)) return true;
+  return (
+    JSON.stringify(inst.advantages) !== JSON.stringify(seed.advantages) ||
+    JSON.stringify(inst.disadvantages) !== JSON.stringify(seed.disadvantages) ||
+    JSON.stringify(inst.reviews) !== JSON.stringify(seed.reviews) ||
+    JSON.stringify(inst.ratings) !== JSON.stringify(seed.ratings) ||
+    JSON.stringify(inst.placement) !== JSON.stringify(seed.placement) ||
+    JSON.stringify(inst.audit) !== JSON.stringify(seed.audit) ||
+    JSON.stringify(inst.photos) !== JSON.stringify(seed.photos)
+  );
+}
+
+let cloudSyncPromise: Promise<boolean> | null = null;
+
+export async function syncInstituteOverridesFromCloud(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  if (cloudSyncPromise) return cloudSyncPromise;
+  cloudSyncPromise = (async () => {
+    try {
+      const rows = await callSupabaseRpc<Array<{ id: string; payload: Institute }>>("get_institute_overrides");
+      if (!Array.isArray(rows) || rows.length === 0) return false;
+      const overrides = readOverridesMap();
+      let changed = false;
+      for (const row of rows) {
+        if (row?.id && row?.payload) {
+          overrides[row.id] = sanitizeOverrideInst(row.payload);
+          changed = true;
+        }
+      }
+      if (changed) {
+        localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+        window.dispatchEvent(new CustomEvent("institutes-updated"));
+      }
+      return changed;
+    } catch {
+      return false;
+    } finally {
+      cloudSyncPromise = null;
+    }
+  })();
+  return cloudSyncPromise;
+}
+
 export function saveInstitutes(institutes: Institute[]): void {
-  localStorage.setItem(INSTITUTES_STORAGE_KEY, JSON.stringify(institutes));
+  const overrides: Record<string, Institute> = {};
+  const presentIds = new Set<string>();
+
+  for (const inst of institutes) {
+    if (!inst?.id) continue;
+    presentIds.add(inst.id);
+    const seed = SEEDED_BY_ID.get(inst.id);
+    if (!seed || hasInstituteChangedFromSeed(inst, seed)) {
+      overrides[inst.id] = sanitizeOverrideInst(inst);
+    }
+  }
+
+  const deletedIds: string[] = [];
+  for (const seedId of SEEDED_BY_ID.keys()) {
+    if (!presentIds.has(seedId)) {
+      deletedIds.push(seedId);
+    }
+  }
+
+  localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+  if (deletedIds.length > 0) {
+    localStorage.setItem(DELETED_IDS_STORAGE_KEY, JSON.stringify(deletedIds));
+  } else {
+    localStorage.removeItem(DELETED_IDS_STORAGE_KEY);
+  }
+  localStorage.removeItem(INSTITUTES_STORAGE_KEY);
+  localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("institutes-updated"));
+  }
+
+  // Best-effort non-blocking cloud sync for admin/review overrides if Supabase RPC exists
+  if (isSupabaseConfigured()) {
+    for (const [id, payload] of Object.entries(overrides)) {
+      if (payload.__adminEdited) {
+        callSupabaseRpc("upsert_institute_override", { p_id: id, p_payload: payload }).catch(() => {});
+      }
+    }
+  }
 }
 
 export function getInstituteById(id: string): Institute | undefined {
@@ -2251,7 +2400,7 @@ export function updateInstitute(updated: Institute): void {
   const institutes = loadInstitutes();
   const index = institutes.findIndex((i) => i.id === updated.id);
   if (index !== -1) {
-    institutes[index] = updated;
+    institutes[index] = { ...updated, __adminEdited: true };
     saveInstitutes(institutes);
     logSecurityEvent("INSTITUTE_UPDATED", "data_mutation", "info", `Institute '${updated.name}' updated by Admin.`);
   }

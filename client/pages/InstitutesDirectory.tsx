@@ -1,8 +1,9 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Institute,
   loadInstitutes,
+  syncInstituteOverridesFromCloud,
   queryInstitutes,
   InstituteFilterOptions,
   BoardType,
@@ -105,7 +106,14 @@ const CITY_SLUG_MAP: Record<string, string> = {
 export default function InstitutesDirectory() {
   const { citySlug, id: routeInstituteId } = useParams<{ citySlug?: string; id?: string }>();
   const navigate = useNavigate();
-  const allInstitutes = useMemo(() => loadInstitutes(), []);
+  const [allInstitutes, setAllInstitutes] = useState<Institute[]>(() => loadInstitutes());
+  const resultsSectionRef = useRef<HTMLDivElement>(null);
+
+  const scrollToResults = () => {
+    setTimeout(() => {
+      resultsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState("");
@@ -136,6 +144,23 @@ export default function InstitutesDirectory() {
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => {
+      const fresh = loadInstitutes();
+      setAllInstitutes(fresh);
+      setSelectedInstituteForDetail((prev) =>
+        prev ? fresh.find((item) => item.id === prev.id) || prev : null
+      );
+    };
+    window.addEventListener("institutes-updated", refresh);
+    window.addEventListener("storage", refresh);
+    syncInstituteOverridesFromCloud();
+    return () => {
+      window.removeEventListener("institutes-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   // Comparison State (Array of selected institute IDs)
@@ -244,6 +269,24 @@ export default function InstitutesDirectory() {
     auditOnly,
     maxFee,
     sortBy,
+    allInstitutes,
+  ]);
+
+  useEffect(() => {
+    setVisibleCount(baseVisibleCount);
+  }, [
+    searchQuery,
+    selectedType,
+    selectedLevel,
+    selectedBoard,
+    selectedCities,
+    selectedCategory,
+    selectedOwnership,
+    placementOnly,
+    auditOnly,
+    maxFee,
+    sortBy,
+    baseVisibleCount,
   ]);
 
   const toggleCompare = (inst: Institute) => {
@@ -543,22 +586,37 @@ export default function InstitutesDirectory() {
             <div className="relative flex-1 w-full">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
-                placeholder={`Search ${allInstitutes.length}+ schools & colleges by name, city, courses, or board (e.g. IIT, DPS, UP Board, Pune)...`}
+                placeholder={`Search ${allInstitutes.length}+ schools & colleges by name, city, courses, or board (e.g. Invertis, IIT, DPS)...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-8 text-xs h-10 w-full"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                    scrollToResults();
+                  }
+                }}
+                className="pl-10 pr-24 text-xs h-10 w-full"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
+                  className="absolute right-16 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
                   aria-label="Clear search"
                   title="Clear search"
                 >
                   <X className="h-4 w-4" />
                 </button>
               )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={scrollToResults}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-2.5 text-[11px] font-semibold"
+              >
+                Find
+              </Button>
             </div>
 
             {/* Category Filter */}
@@ -806,7 +864,10 @@ export default function InstitutesDirectory() {
         </div>
 
         {/* Results Header */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+        <div
+          ref={resultsSectionRef}
+          className="scroll-mt-20 flex items-center justify-between text-xs text-muted-foreground px-1"
+        >
           <div>
             Showing <strong className="text-foreground">{filteredInstitutes.length}</strong> institutions matching your map criteria
           </div>
@@ -1044,8 +1105,8 @@ export default function InstitutesDirectory() {
           })}
         </div>
 
-        {/* Expand / Contract Controls (9 on Phone, 12 on Tablet/Laptop) */}
-        {(filteredInstitutes.length > visibleCount || visibleCount > baseVisibleCount) && (
+        {/* Expand / Contract Controls (9 on Phone, 12 on Tablet/Laptop; hidden when 0 or <= base count) */}
+        {filteredInstitutes.length > baseVisibleCount && (
           <div className="flex flex-wrap items-center justify-center gap-3 pt-8">
             {filteredInstitutes.length > visibleCount && (
               <Button

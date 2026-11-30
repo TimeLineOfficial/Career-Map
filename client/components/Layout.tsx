@@ -94,7 +94,7 @@ export default function Layout({ children }: LayoutProps) {
         {
           label: "Institutes Directory",
           href: "/institutes",
-          description: "Search 85+ verified schools & colleges",
+          description: "Search 2,300+ mapped schools & colleges",
         },
         {
           label: "Compare",
@@ -330,18 +330,18 @@ export default function Layout({ children }: LayoutProps) {
             </Button>
           </div>
 
-          {/* Mobile & Tablet (< 1024px) Visible Top Quick Actions: Blogs + Account + Language + Theme + Hamburger */}
-          <div className="flex lg:hidden items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Mobile & Tablet (< 1024px) Visible Top Quick Actions: Blogs + Account + Language + Theme + Hamburger (thumb-friendly) */}
+          <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/blogs"
-              className={`inline-flex items-center gap-1 px-2 h-7 sm:h-8 rounded-md text-[11px] sm:text-xs font-semibold transition-colors border ${
+              className={`inline-flex items-center gap-1 px-2.5 h-8 sm:h-9 rounded-md text-xs font-semibold transition-colors border ${
                 location.pathname.startsWith("/blogs")
                   ? "bg-blue-600 text-white border-blue-600"
                   : "border-border bg-muted/40 text-foreground hover:bg-muted"
               }`}
               title={getText("nav_blogs") || "Blogs"}
             >
-              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <BookOpen className="h-4 w-4 shrink-0" />
               <span>{getText("nav_blogs") || "Blogs"}</span>
             </Link>
 
@@ -350,10 +350,10 @@ export default function Layout({ children }: LayoutProps) {
               variant="outline"
               size="sm"
               onClick={() => setIsAccountOpen(true)}
-              className="h-7 sm:h-8 px-1.5 sm:px-2.5 gap-1 text-[11px] sm:text-xs border-blue-500/30 text-blue-600 dark:text-blue-400"
+              className="h-8 sm:h-9 px-2 sm:px-2.5 gap-1 text-xs border-blue-500/30 text-blue-600 dark:text-blue-400"
               title={getText("nav_account")}
             >
-              <User className="h-3.5 w-3.5 shrink-0" />
+              <User className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{getText("nav_account")}</span>
               <span className="sm:hidden">ID</span>
             </Button>
@@ -364,11 +364,11 @@ export default function Layout({ children }: LayoutProps) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 p-0"
                   title="Change language"
                   aria-label="Change language"
                 >
-                  <span className="text-sm leading-none">{selectedLanguage.flag}</span>
+                  <span className="text-base leading-none">{selectedLanguage.flag}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -390,16 +390,16 @@ export default function Layout({ children }: LayoutProps) {
               variant="ghost"
               size="sm"
               onClick={toggleDarkMode}
-              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+              className="h-8 w-8 sm:h-9 sm:w-9 p-0"
               title={darkMode ? getText("nav_light") : getText("nav_dark")}
               aria-label="Toggle theme"
             >
-              {darkMode ? <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
 
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Open navigation menu">
+                <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Open navigation menu">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>

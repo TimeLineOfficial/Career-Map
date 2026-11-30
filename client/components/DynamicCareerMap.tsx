@@ -946,25 +946,25 @@ export default function DynamicCareerMap({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="text-center mb-8">
-        <h3 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3">
+    <div className="space-y-4 sm:space-y-6 w-full overflow-x-hidden">
+      <div className="text-center mb-3 sm:mb-5">
+        <h3 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1.5">
           🗺️ Your Personalized Career Roadmap
         </h3>
-        <p className="text-lg text-gray-600 dark:text-gray-300 mb-2">
-          <span className="font-semibold text-blue-600">
-            {currentStage.replace("_", " ")}
+        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mb-1.5">
+          <span className="font-semibold text-blue-600 capitalize">
+            {currentStage.replace(/_/g, " ")}
           </span>
           {" → "}
           <span className="font-semibold text-green-600">{goal}</span>
         </p>
-        <div className="flex justify-center items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex flex-wrap justify-center items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
           <span className="flex items-center gap-1">
-            <Clock className="w-4 h-4" />
+            <Clock className="w-3.5 h-3.5" />
             {careerPath.length} Step Process
           </span>
           <span className="flex items-center gap-1">
-            <Target className="w-4 h-4" />
+            <Target className="w-3.5 h-3.5" />
             Personalized for You
           </span>
         </div>
@@ -972,45 +972,45 @@ export default function DynamicCareerMap({
 
       <div className="relative">
         {/* Progress Line */}
-        <div className="absolute left-8 top-16 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-green-500 to-purple-500 rounded-full opacity-30"></div>
+        <div className="absolute left-[18px] sm:left-6 top-8 bottom-0 w-0.5 sm:w-1 bg-gradient-to-b from-blue-500 via-green-500 to-purple-500 rounded-full opacity-30"></div>
 
         {careerPath.map((step, index) => (
-          <div key={step.id} className="relative flex items-start mb-10">
+          <div key={step.id} className="relative flex items-start mb-4 sm:mb-6">
             {/* Step Number */}
-            <div className="flex-shrink-0 w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg z-10 border-4 border-white dark:border-gray-800">
+            <div className="flex-shrink-0 w-9 h-9 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm sm:text-base shadow-md z-10 border-2 sm:border-4 border-white dark:border-gray-800">
               {index + 1}
             </div>
 
             {/* Step Content */}
-            <Card className="ml-6 flex-1 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border-l-4 border-blue-500">
-              <CardHeader className="pb-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-xl mb-2 text-gray-900 dark:text-gray-100">
+            <Card className="ml-3 sm:ml-5 flex-1 min-w-0 hover:shadow-lg transition-shadow duration-200 border-l-4 border-blue-500">
+              <CardHeader className="p-3.5 sm:p-5 pb-2.5 sm:pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <CardTitle className="text-base sm:text-lg mb-1 text-gray-900 dark:text-gray-100 leading-snug">
                       {step.title}
                     </CardTitle>
-                    <CardDescription className="text-base text-gray-600 dark:text-gray-300">
+                    <CardDescription className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-snug">
                       {step.description}
                     </CardDescription>
                   </div>
-                  <div className="flex flex-col gap-2 ml-4">
+                  <div className="flex flex-wrap sm:flex-col gap-1.5 shrink-0">
                     <Badge
                       variant="outline"
-                      className="text-xs whitespace-nowrap"
+                      className="text-[11px] whitespace-nowrap"
                     >
                       <Clock className="w-3 h-3 mr-1" />
                       {step.duration}
                     </Badge>
                     {step.difficulty && (
                       <Badge
-                        className={`text-xs ${getDifficultyColor(step.difficulty)}`}
+                        className={`text-[11px] ${getDifficultyColor(step.difficulty)}`}
                       >
                         {step.difficulty}
                       </Badge>
                     )}
                     {step.importance && (
                       <Badge
-                        className={`text-xs ${getImportanceColor(step.importance)}`}
+                        className={`text-[11px] ${getImportanceColor(step.importance)}`}
                       >
                         {step.importance}
                       </Badge>
@@ -1019,7 +1019,7 @@ export default function DynamicCareerMap({
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-6">
+              <CardContent className="p-3.5 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
                 {/* Requirements */}
                 {step.requirements && step.requirements.length > 0 && (
                   <div>

@@ -317,7 +317,10 @@ export default function StudentAccountModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-0 border-0 shadow-2xl !z-[200]">
+      <DialogContent
+        hideCloseButton
+        className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-0 border-0 shadow-2xl !z-[200]"
+      >
         <DialogTitle className="sr-only">Student Account Portal</DialogTitle>
         <DialogDescription className="sr-only">
           Sign in with your Student ID and Password to sync your career goals, saved institutes, and preferences across devices.

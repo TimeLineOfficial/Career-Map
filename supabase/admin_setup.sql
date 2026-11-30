@@ -518,3 +518,45 @@ $$;
 grant execute on function public.register_student_account(text, text, jsonb) to anon, authenticated;
 grant execute on function public.login_student_account(text, text) to anon, authenticated;
 grant execute on function public.update_student_profile_rpc(text, jsonb) to anon, authenticated;
+
+-- 4. Shared Institute Overrides (Admin Pros/Cons, Placement & Custom Institutes Sync Across Devices)
+create table if not exists public.institute_overrides (
+  id text primary key,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.institute_overrides enable row level security;
+
+create or replace function public.get_institute_overrides()
+returns table(id text, payload jsonb)
+language sql
+security definer
+set search_path = public
+as $$
+  select id, payload from public.institute_overrides order by updated_at desc;
+$$;
+
+create or replace function public.upsert_institute_override(
+  p_id text,
+  p_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if trim(coalesce(p_id, '')) = '' then
+    return jsonb_build_object('success', false);
+  end if;
+  insert into public.institute_overrides (id, payload, updated_at)
+  values (trim(p_id), coalesce(p_payload, '{}'::jsonb), now())
+  on conflict (id) do update
+  set payload = excluded.payload, updated_at = now();
+  return jsonb_build_object('success', true, 'id', trim(p_id));
+end;
+$$;
+
+grant execute on function public.get_institute_overrides() to anon, authenticated;
+grant execute on function public.upsert_institute_override(text, jsonb) to anon, authenticated;
