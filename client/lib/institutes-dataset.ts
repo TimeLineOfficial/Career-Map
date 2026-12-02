@@ -15,6 +15,7 @@ import { sanitizeInput, logSecurityEvent } from "./security-service";
 import { citySeedInstitutes } from "./institutes-seed-cities";
 import { buildIndia800Institutes } from "./institutes-seed-india-800";
 import { buildInternationalInstitutes } from "./institutes-seed-international";
+import type { CourseBreakdownItem } from "./course-economics";
 import { callSupabaseRpc, isSupabaseConfigured } from "./supabase-admin";
 
 export type InstituteType = "college" | "school" | "university";
@@ -169,6 +170,7 @@ export interface Institute {
   heroImageUrl?: string;
   photos: InstitutePhoto[];
   coursesOffered?: string[];
+  courseBreakdowns?: CourseBreakdownItem[];
   domainsOffered?: string[];
   facultyHighlights?: string[];
   publicDisclosureNote?: string;
@@ -1657,7 +1659,7 @@ const INSTITUTES_STORAGE_KEY = "cm_institutes_data_v2";
 const OVERRIDES_STORAGE_KEY = "cm_institute_overrides_v3";
 const DELETED_IDS_STORAGE_KEY = "cm_institute_deleted_v3";
 const SEED_REVISION_KEY = "cm_seed_revision_v1";
-const CURRENT_SEED_REVISION = "2026-12-01-r6";
+const CURRENT_SEED_REVISION = "2026-12-02-r7";
 const VERIFICATION_REQUESTS_KEY = "cm_verification_requests_v2";
 const AUDIT_REQUESTS_KEY = "cm_audit_requests_v2";
 const NEW_INSTITUTES_KEY = "cm_new_institute_requests_v2";

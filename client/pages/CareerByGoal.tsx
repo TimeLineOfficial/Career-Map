@@ -488,6 +488,10 @@ export default function CareerByGoal() {
     });
   }, [goalSearch, goalCategory]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentStep]);
+
   // Show loading screen if data is still loading
   if (dataIsLoading) {
     return (
@@ -774,10 +778,6 @@ export default function CareerByGoal() {
     setCurrentStep("results");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentStep]);
 
   const resetFlow = () => {
     setCurrentStep("goal");

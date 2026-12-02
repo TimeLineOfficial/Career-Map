@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,8 @@ import {
   hasVerifiedWhatsapp,
   resolveAssetUrl,
 } from "@/lib/institutes-dataset";
+import { getInstituteCourseBreakdowns } from "@/lib/course-economics";
+import SearchableCourseSelector from "./SearchableCourseSelector";
 import {
   ShieldCheck,
   AlertTriangle,
@@ -64,16 +66,54 @@ export default function InstituteDetailModal({
   onToggleCompare,
   isCompared,
 }: InstituteDetailModalProps) {
-  if (!institute) return null;
-
   const [activeTab, setActiveTab] = useState("overview");
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("all");
   const [photoFilter, setPhotoFilter] = useState<string>("all");
   const [photoTypeFilter, setPhotoTypeFilter] = useState<"all" | "highlight" | "ground_reality">("all");
   const [showVerificationDetails, setShowVerificationDetails] = useState(false);
 
+  useEffect(() => {
+    setSelectedCourseId("all");
+  }, [institute?.id]);
+
+  const courseBreakdowns = useMemo(
+    () => (institute ? getInstituteCourseBreakdowns(institute) : []),
+    [institute]
+  );
+
+  const selectedCourse = useMemo(
+    () => courseBreakdowns.find((c) => c.id === selectedCourseId) || null,
+    [courseBreakdowns, selectedCourseId]
+  );
+
+  if (!institute) return null;
+
   const isPlacementVerified = institute.placement.status === "verified";
   const isAuditVerified = institute.audit.status === "verified";
   const isSchool = institute.type === "school";
+
+  const displayedAnnualFee = selectedCourse
+    ? selectedCourse.annualAverageFeeINR
+    : institute.feeStructure.tuitionPerYear;
+  const displayedTotalFee = selectedCourse
+    ? selectedCourse.totalCourseFeeINR
+    : institute.feeStructure.totalEstimated;
+  const displayedRatePct =
+    !isSchool && selectedCourse?.placementRatePct
+      ? selectedCourse.placementRatePct
+      : institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate;
+  const displayedAvgLPA =
+    !isSchool && selectedCourse?.averagePackageLPA
+      ? selectedCourse.averagePackageLPA
+      : institute.placement.averagePackageLPA;
+  const displayedHighLPA =
+    !isSchool && selectedCourse?.highestPackageLPA
+      ? selectedCourse.highestPackageLPA
+      : institute.placement.highestPackageLPA;
+  const displayedMedLPA =
+    !isSchool && selectedCourse?.medianPackageLPA
+      ? selectedCourse.medianPackageLPA
+      : institute.placement.medianPackageLPA;
 
   const filteredPhotos = institute.photos.filter((p) => {
     if (photoFilter !== "all" && p.category !== photoFilter) return false;
@@ -241,58 +281,132 @@ export default function InstituteDetailModal({
             </TabsList>
 
             {/* TAB 1: OVERVIEW */}
-            <TabsContent value="overview" className="space-y-6">
+            <TabsContent value="overview" className="space-y-4 sm:space-y-5">
+              {/* Interactive Searchable Course / Stream Fee & Placement Selector */}
+              <div className="space-y-2.5">
+                <SearchableCourseSelector
+                  courses={courseBreakdowns}
+                  selectedCourseId={selectedCourseId}
+                  onSelectCourse={setSelectedCourseId}
+                  isSchool={isSchool}
+                />
+
+                {selectedCourse && (
+                  <div className="p-3 sm:p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/20 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-blue-900 dark:text-blue-200">
+                          {selectedCourse.fullName}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {selectedCourse.durationYears}-Year {isSchool ? "Stream" : "Program"} Breakdown • {selectedCourse.feeNote}
+                        </div>
+                      </div>
+                      <Badge className="bg-blue-600 text-white text-[11px]">
+                        Total {selectedCourse.durationYears}Y: ₹{selectedCourse.totalCourseFeeINR.toLocaleString("en-IN")}
+                      </Badge>
+                    </div>
+
+                    {/* Year-by-Year Tuition Schedule */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                      {selectedCourse.yearlyFeesINR.map((yrFee, idx) => (
+                        <div
+                          key={`yr_${idx}`}
+                          className="p-2 rounded-lg border bg-background/90 text-xs"
+                        >
+                          <div className="text-[10px] text-muted-foreground">
+                            Year {idx + 1} {idx === 0 ? "(Incl. Adm.)" : ""}
+                          </div>
+                          <div className="font-bold text-foreground">
+                            ₹{yrFee.toLocaleString("en-IN")}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Synced Course Placement Snapshot */}
+                    {!isSchool && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-200/70 dark:border-blue-800/60 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            Synced Placement ({selectedCourse.shortName}):
+                          </span>
+                          <span>Avg <strong>₹{displayedAvgLPA}L</strong></span>
+                          <span>• High <strong>₹{displayedHighLPA}L</strong></span>
+                          <span>• Rate <strong>{displayedRatePct}%</strong></span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("placement")}
+                          className="text-blue-600 dark:text-blue-400 font-semibold hover:underline text-[11px]"
+                        >
+                          Open Placement Details →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Key Metrics Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900">
-                  <div className="text-xs text-blue-600 dark:text-blue-400 font-medium">Annual Tuition</div>
-                  <div className="text-2xl font-bold text-blue-950 dark:text-blue-100 mt-1">
-                    ₹{institute.feeStructure.tuitionPerYear.toLocaleString("en-IN")}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900">
+                  <div className="text-[11px] text-blue-600 dark:text-blue-400 font-medium">
+                    {selectedCourse ? `${selectedCourse.shortName} Annual` : "Annual Tuition"}
+                  </div>
+                  <div className="text-xl sm:text-2xl font-bold text-blue-950 dark:text-blue-100 mt-1">
+                    ₹{displayedAnnualFee.toLocaleString("en-IN")}
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">
-                    {institute.feeStructure.scholarshipAvailable ? "Scholarships available" : "Standard fee"}
+                    {selectedCourse
+                      ? `Full ${selectedCourse.durationYears}Y Total: ₹${displayedTotalFee.toLocaleString("en-IN")}`
+                      : institute.feeStructure.scholarshipAvailable
+                        ? "Scholarships available"
+                        : "Standard fee"}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900">
-                  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                    {isSchool ? "Admission Selection Rate" : "Placement Rate"}
+                <div className="p-3.5 sm:p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900">
+                  <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                    {isSchool ? "Admission Selection Rate" : selectedCourse ? `${selectedCourse.shortName} Rate` : "Placement Rate"}
                   </div>
-                  <div className="text-2xl font-bold text-emerald-950 dark:text-emerald-100 mt-1">
-                    {isSchool ? "96%" : `${institute.placement.lastYearPlacementRate}%`}
+                  <div className="text-xl sm:text-2xl font-bold text-emerald-950 dark:text-emerald-100 mt-1">
+                    {isSchool ? "96%" : `${displayedRatePct}%`}
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">
-                    {isSchool ? "Top University Entry" : `All-Time: ${institute.placement.allTimePlacementRate}%`}
+                    {isSchool ? "Top University Entry" : `All Courses Avg: ${institute.placement.allTimePlacementRate}%`}
                   </div>
                 </div>
 
                 {!isSchool ? (
-                  <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900">
-                    <div className="text-xs text-purple-600 dark:text-purple-400 font-medium">Average Package</div>
-                    <div className="text-2xl font-bold text-purple-950 dark:text-purple-100 mt-1">
-                      ₹{institute.placement.averagePackageLPA} LPA
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900">
+                    <div className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">
+                      {selectedCourse ? `${selectedCourse.shortName} Avg` : "Average Package"}
+                    </div>
+                    <div className="text-xl sm:text-2xl font-bold text-purple-950 dark:text-purple-100 mt-1">
+                      ₹{displayedAvgLPA} LPA
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">
-                      Top: ₹{institute.placement.highestPackageLPA}L • Lowest: ₹{institute.placement.lowestPackageLPA ?? "N/A"}L
+                      Top: ₹{displayedHighLPA}L • Lowest: ₹{institute.placement.lowestPackageLPA ?? "N/A"}L
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900">
-                    <div className="text-xs text-purple-600 dark:text-purple-400 font-medium">Board Results</div>
-                    <div className="text-2xl font-bold text-purple-950 dark:text-purple-100 mt-1">
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900">
+                    <div className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">Board Results</div>
+                    <div className="text-xl sm:text-2xl font-bold text-purple-950 dark:text-purple-100 mt-1">
                       100% Pass
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">Top Distinction Track</div>
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900">
-                  <div className="text-xs text-amber-600 dark:text-amber-400 font-medium">Overall Rating</div>
-                  <div className="text-2xl font-bold text-amber-950 dark:text-amber-100 mt-1 flex items-center gap-1">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900">
+                  <div className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">Overall Rating</div>
+                  <div className="text-xl sm:text-2xl font-bold text-amber-950 dark:text-amber-100 mt-1 flex items-center gap-1">
                     ⭐ {institute.ratings.overall} <span className="text-xs font-normal text-muted-foreground">/ 10</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">
-                    Rank Score: {institute.rankScore} / 100
+                    Students: 👥 {institute.studentCommunityRating ?? institute.ratings.overall}/10
                   </div>
                 </div>
               </div>
@@ -520,33 +634,70 @@ export default function InstituteDetailModal({
                     )}
                   </div>
 
+                  {/* Course Filter Synced Directly with Fees */}
+                  <div className="space-y-2">
+                    <SearchableCourseSelector
+                      courses={courseBreakdowns}
+                      selectedCourseId={selectedCourseId}
+                      onSelectCourse={setSelectedCourseId}
+                      isSchool={false}
+                    />
+                    {selectedCourse && (
+                      <div className="p-2.5 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <span className="font-bold text-blue-900 dark:text-blue-200">
+                            {selectedCourse.shortName} Synced Fee:
+                          </span>{" "}
+                          Year 1 ₹{selectedCourse.yearlyFeesINR[0]?.toLocaleString("en-IN")} •{" "}
+                          <strong>Total {selectedCourse.durationYears}Y: ₹{selectedCourse.totalCourseFeeINR.toLocaleString("en-IN")}</strong>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("overview")}
+                          className="text-blue-600 dark:text-blue-400 font-semibold hover:underline text-[11px]"
+                        >
+                          View All Years Fee →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Placement Stats Summary: Top, Average, Median, Lowest + Claimed % */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                     <div className="p-3.5 border rounded-xl">
-                      <span className="text-[11px] text-muted-foreground block">College Claimed %</span>
+                      <span className="text-[11px] text-muted-foreground block">
+                        {selectedCourse ? `${selectedCourse.shortName} Rate` : "College Claimed %"}
+                      </span>
                       <div className="text-xl font-bold mt-1 text-blue-600">
-                        {institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%
+                        {displayedRatePct}%
                       </div>
                       <span className="text-[10px] text-muted-foreground">
-                        {isPlacementVerified ? "Verified" : "Unverified"}
+                        {isPlacementVerified ? "Verified" : "Unverified"} {selectedCourse ? `• All: ${institute.placement.claimedPlacementRate ?? institute.placement.lastYearPlacementRate}%` : ""}
                       </span>
                     </div>
                     <div className="p-3.5 border rounded-xl">
                       <span className="text-[11px] text-muted-foreground block">Top / Highest CTC</span>
                       <div className="text-xl font-bold mt-1 text-purple-600">
-                        ₹{institute.placement.highestPackageLPA} LPA
+                        ₹{displayedHighLPA} LPA
                       </div>
                     </div>
                     <div className="p-3.5 border rounded-xl">
-                      <span className="text-[11px] text-muted-foreground block">Average CTC</span>
+                      <span className="text-[11px] text-muted-foreground block">
+                        {selectedCourse ? `${selectedCourse.shortName} Avg` : "Average CTC"}
+                      </span>
                       <div className="text-xl font-bold mt-1 text-emerald-600">
-                        ₹{institute.placement.averagePackageLPA} LPA
+                        ₹{displayedAvgLPA} LPA
                       </div>
+                      {selectedCourse && (
+                        <span className="text-[10px] text-muted-foreground">
+                          Overall Avg: ₹{institute.placement.averagePackageLPA}L
+                        </span>
+                      )}
                     </div>
                     <div className="p-3.5 border rounded-xl">
                       <span className="text-[11px] text-muted-foreground block">Median CTC</span>
                       <div className="text-xl font-bold mt-1 text-indigo-600">
-                        ₹{institute.placement.medianPackageLPA} LPA
+                        ₹{displayedMedLPA} LPA
                       </div>
                     </div>
                     <div className="p-3.5 border rounded-xl">

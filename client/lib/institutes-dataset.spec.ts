@@ -10,6 +10,7 @@ import {
 } from "./institutes-dataset";
 import { EXTENDED_CAREER_GOALS_900 } from "./career-goals-900";
 import { CAREERMAP_LANGUAGES } from "./languages-catalog";
+import { getInstituteCourseBreakdowns } from "./course-economics";
 
 function createMockStorage() {
   const store = new Map<string, string>();
@@ -118,5 +119,26 @@ describe("institutes-dataset governance, expansion & persistence", () => {
       a.englishName.localeCompare(b.englishName, "en")
     );
     expect(CAREERMAP_LANGUAGES.map((l) => l.code)).toEqual(sorted.map((l) => l.code));
+  });
+
+  it("computes alphabetically sorted course/stream year-by-year fees and synced course placements", () => {
+    const iit = initialInstitutes.find((i) => i.id === "iit-delhi")!;
+    const collegeCourses = getInstituteCourseBreakdowns(iit);
+    expect(collegeCourses.length).toBeGreaterThanOrEqual(2);
+    const sortedNames = [...collegeCourses.map((c) => c.shortName)].sort((a, b) =>
+      a.localeCompare(b, "en")
+    );
+    expect(collegeCourses.map((c) => c.shortName)).toEqual(sortedNames);
+    collegeCourses.forEach((c) => {
+      expect(c.yearlyFeesINR.length).toBe(c.durationYears);
+      expect(c.yearlyFeesINR.reduce((a, b) => a + b, 0)).toBe(c.totalCourseFeeINR);
+      expect(c.averagePackageLPA).toBeGreaterThan(0);
+    });
+
+    const school = initialInstitutes.find((i) => i.type === "school")!;
+    const schoolStreams = getInstituteCourseBreakdowns(school);
+    expect(schoolStreams.length).toBeGreaterThanOrEqual(4);
+    const intlAll = queryInstitutes({ country: "International" });
+    expect(intlAll.length).toBeGreaterThanOrEqual(300);
   });
 });
