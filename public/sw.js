@@ -1,6 +1,6 @@
 // Service Worker for CareerMap - Base-Path Safe Performance Optimization
-const CACHE_NAME = "careermap-v3";
-const STATIC_CACHE = "careermap-static-v3";
+const CACHE_NAME = "careermap-v4";
+const STATIC_CACHE = "careermap-static-v4";
 const SCOPE_URL = self.registration ? self.registration.scope : "/";
 
 // Assets to cache on install relative to Service Worker scope (works on GitHub Pages /Career-Map/ and Vercel /)
@@ -8,6 +8,8 @@ const STATIC_ASSETS = [
   SCOPE_URL,
   `${SCOPE_URL}favicon.svg`,
   `${SCOPE_URL}favicon.ico`,
+  `${SCOPE_URL}icon-192.png`,
+  `${SCOPE_URL}icon-512.png`,
   `${SCOPE_URL}logo.svg`,
   `${SCOPE_URL}placeholder.svg`,
 ];

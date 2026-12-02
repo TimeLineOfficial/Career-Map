@@ -522,7 +522,7 @@ function getIntlMeta(domain: IntlDomainKey, isSchool: boolean) {
       courses: ["IB Diploma (IBDP)", "AP Honors", "A-Levels", "STEM Honors"],
       domains: ["STEM Foundation", "Global Humanities", "Ivy-League Prep"],
       recruiters: [],
-      photo: "/images/school-campus.svg",
+      photo: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=75",
     };
   }
   switch (domain) {
@@ -531,70 +531,70 @@ function getIntlMeta(domain: IntlDomainKey, isSchool: boolean) {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Science (PCM)", "Engineering (B.Tech CS/IT/AI)", "Computer Applications (BCA/MCA)"] as StreamType[],
-        courses: ["B.S. / B.Eng Computer Science", "M.S. Artificial Intelligence & ML", "Data Science", "Robotics & Systems"],
+        courses: ["B.S. / B.Eng CS", "M.S. AI & ML", "B.Tech CSE", "B.Sc (Hons)", "M.Sc", "Ph.D"],
         domains: ["AI & Machine Learning", "Cloud & Software Systems", "Robotics", "Semiconductors"],
         recruiters: ["Google", "Microsoft", "NVIDIA", "Apple", "OpenAI", "Amazon"],
-        photo: "/images/tech-campus.svg",
+        photo: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=900&q=75",
       };
     case "eng":
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Science (PCM)", "Engineering (Mech/Civil/EE)", "Engineering (B.Tech CS/IT/AI)"] as StreamType[],
-        courses: ["B.Eng Mechanical", "B.Eng Electrical", "Aerospace Engineering", "M.Sc Robotics & Manufacturing"],
+        courses: ["B.Tech Core", "B.Tech CSE", "B.Sc (Hons)", "M.Tech", "M.Sc", "Ph.D"],
         domains: ["Core Engineering", "Aerospace & EV", "Clean Energy", "Embedded Systems"],
         recruiters: ["Siemens", "Bosch", "Airbus", "Tesla", "ASML", "Intel"],
-        photo: "/images/tech-campus.svg",
+        photo: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=900&q=75",
       };
     case "med":
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Science (PCB)", "Medical & Healthcare (MBBS/BDS)"] as StreamType[],
-        courses: ["MD / MBBS Medicine", "Biomedical Sciences", "Public Health (MPH)", "Genomics Research"],
+        courses: ["MBBS", "MD / MS", "B.Sc Nursing", "B.Pharm", "M.Sc", "Ph.D"],
         domains: ["Clinical Medicine", "Biotechnology", "Genomics & Immunology"],
         recruiters: ["Pfizer", "Roche", "Novartis", "Mayo Clinic", "NHS Trust"],
-        photo: "/images/medical-campus.svg",
+        photo: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=900&q=75",
       };
     case "mgmt":
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Commerce", "Management (BBA/MBA)"] as StreamType[],
-        courses: ["BBA / B.Sc Economics", "Global MBA", "M.Sc Quantitative Finance", "Business Analytics"],
+        courses: ["BBA", "B.Com (Hons)", "Global MBA", "M.Sc Finance", "B.A. (Hons)", "Ph.D"],
         domains: ["Investment Banking", "Strategy Consulting", "Global FinTech"],
         recruiters: ["McKinsey", "BCG", "Goldman Sachs", "Morgan Stanley", "J.P. Morgan"],
-        photo: "/images/management-campus.svg",
+        photo: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=75",
       };
     case "law":
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Arts/Humanities", "Law (BA/BBA LLB)"] as StreamType[],
-        courses: ["LL.B / J.D.", "LL.M International Law", "Public Policy & International Relations"],
+        courses: ["LL.B / JD", "BA LL.B", "LL.M", "B.A. (Hons)", "M.A.", "Ph.D"],
         domains: ["International Law", "Public Policy", "Arbitration & Diplomacy"],
         recruiters: ["Clifford Chance", "Linklaters", "UN Agencies", "Latham & Watkins"],
-        photo: "/images/law-campus.svg",
+        photo: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=75",
       };
     case "sci":
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Science (PCM)", "Science (PCB)", "Arts/Humanities"] as StreamType[],
-        courses: ["B.Sc / M.Sc Physics & Math", "Quantum Computing", "Biochemistry", "Ph.D. Research"],
+        courses: ["B.Sc (Hons)", "M.Sc", "B.Tech CSE", "M.Tech", "Ph.D"],
         domains: ["Fundamental Physics & Math", "Quantum Systems", "Climate & Life Sciences"],
         recruiters: ["CERN", "IBM Quantum", "DeepMind", "Merck", "SpaceX"],
-        photo: "/images/university-campus.svg",
+        photo: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=900&q=75",
       };
     default:
       return {
         levels: ["ug", "pg", "phd"] as EducationLevel[],
         boards: ["Autonomous"] as BoardType[],
         streams: ["Science (PCM)", "Commerce", "Arts/Humanities", "Engineering (B.Tech CS/IT/AI)", "Management (BBA/MBA)"] as StreamType[],
-        courses: ["B.A. / B.Sc Honors", "B.Eng / M.S. Engineering", "MBA", "Doctoral Research"],
+        courses: ["B.A. (Hons)", "B.Com (Hons)", "B.Sc (Hons)", "B.Tech CSE", "BBA", "MBA", "M.Sc", "Ph.D"],
         domains: ["Multidisciplinary Research", "AI & Computing", "Economics & Policy"],
         recruiters: ["Google", "McKinsey", "Goldman Sachs", "Microsoft", "Amazon"],
-        photo: "/images/university-campus.svg",
+        photo: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=75",
       };
   }
 }

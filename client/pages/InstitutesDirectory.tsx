@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Institute,
   loadInstitutes,
@@ -18,6 +18,7 @@ import {
   getOwnershipBadgeLabel,
   hasVerifiedWhatsapp,
   resolveAssetUrl,
+  formatPackageLPA,
 } from "@/lib/institutes-dataset";
 import InstituteDetailModal from "@/components/institutes/InstituteDetailModal";
 import AuditBookingModal from "@/components/institutes/AuditBookingModal";
@@ -106,6 +107,7 @@ const CITY_SLUG_MAP: Record<string, string> = {
 
 export default function InstitutesDirectory() {
   const { citySlug, id: routeInstituteId } = useParams<{ citySlug?: string; id?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [allInstitutes, setAllInstitutes] = useState<Institute[]>(() => loadInstitutes());
   const resultsSectionRef = useRef<HTMLDivElement>(null);
@@ -175,8 +177,28 @@ export default function InstitutesDirectory() {
   const [newInstModalOpen, setNewInstModalOpen] = useState(false);
   const [applyModalInst, setApplyModalInst] = useState<Institute | null>(null);
 
-  // Sync URL params (/colleges/:citySlug or /institute/:id) with directory filters & page SEO title
+  // Sync URL params (/colleges/:citySlug, /institute/:id, ?level=..., ?action=...) with directory filters & page SEO title
   useEffect(() => {
+    const levelParam = searchParams.get("level");
+    if (
+      levelParam &&
+      ["all", "class_8_10", "class_11_12", "ug", "pg", "phd", "diploma"].includes(levelParam)
+    ) {
+      setSelectedLevel(levelParam as "all" | EducationLevel);
+    }
+
+    const actionParam = searchParams.get("action");
+    if (actionParam === "verify" || actionParam === "audit") {
+      if (actionParam === "verify") {
+        setPlacementVerifyInst(allInstitutes[0] || null);
+      } else {
+        setAuditModalInst(allInstitutes[0] || null);
+      }
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("action");
+      setSearchParams(nextParams, { replace: true });
+    }
+
     if (citySlug) {
       const mapped = CITY_SLUG_MAP[citySlug.toLowerCase()];
       if (mapped) {
@@ -191,9 +213,9 @@ export default function InstitutesDirectory() {
       }
     } else {
       setSelectedInstituteForDetail(null);
-      document.title = "Schools & Colleges Directory (Verified Placements & Audits) | CareerMap";
+      document.title = "All Institutes (Verified Placements & Audits) | CareerMap";
     }
-  }, [citySlug, routeInstituteId, allInstitutes]);
+  }, [citySlug, routeInstituteId, allInstitutes, searchParams, setSearchParams]);
 
   const availableCountries = useMemo(() => getAvailableCountries(), [allInstitutes]);
 
@@ -363,7 +385,7 @@ export default function InstitutesDirectory() {
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 min-w-0">
               <h1 className="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
-                Schools &amp; Colleges
+                All Institutes
               </h1>
               {/* Stage Selector Pills pulled directly under heading */}
               <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
@@ -373,6 +395,7 @@ export default function InstitutesDirectory() {
                   { id: "class_11_12", label: "11th–12th" },
                   { id: "ug", label: "UG" },
                   { id: "pg", label: "PG" },
+                  { id: "phd", label: "Ph.D" },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -744,7 +767,7 @@ export default function InstitutesDirectory() {
               </button>
             </div>
 
-            {/* Audited Labs Toggle */}
+            {/* Audited Campus Toggle */}
             <div className="flex flex-col justify-end">
               <button
                 type="button"
@@ -756,7 +779,7 @@ export default function InstitutesDirectory() {
                 }`}
               >
                 <FileCheck className="h-3 w-3 shrink-0" />
-                <span className="truncate">Audited Labs</span>
+                <span className="truncate">Audited Campus</span>
               </button>
             </div>
 
@@ -998,7 +1021,7 @@ export default function InstitutesDirectory() {
                           </span>
                         </div>
                         <span className="text-[10px] font-semibold">
-                          Avg: ₹{inst.placement.averagePackageLPA}L
+                          Avg: {formatPackageLPA(inst.placement.averagePackageLPA)}
                         </span>
                       </div>
                     ) : (
@@ -1031,7 +1054,7 @@ export default function InstitutesDirectory() {
                         ) : (
                           <AlertTriangle className="h-4 w-4 text-orange-600 flex-shrink-0" />
                         )}
-                        <span>{isAuditVerified ? "AUDIT VERIFIED" : "CAMPUS AUDIT: PENDING"}</span>
+                        <span>{isAuditVerified ? "Campus Audited" : "Campus Audit Pending"}</span>
                       </div>
                       <span className="text-[10px] font-semibold">
                         {isAuditVerified ? `${inst.audit.randomStudentInterviewCount} Students Sampled` : "Click to Audit"}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { useDataStore, getStageColor } from "@/lib/data-service";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,12 +159,13 @@ const EXTRA_PROFESSIONS: ExtendedProfessionSpec[] = [
 
 export default function InteractiveCareerMap() {
   const { careerMapData } = useDataStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedField, setSelectedField] = useState("all");
   const [selectedLevel, setSelectedLevel] = useState("all");
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
 
-  const [selectedProfessionForDetail, setSelectedProfessionForDetail] = useState<any | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
 
   const [activeStudent, setActiveStudent] = useState(() => loadActiveStudentProfile());
@@ -302,6 +304,41 @@ export default function InteractiveCareerMap() {
 
   const allNodes = generateCareerNodes();
   const professionOnlyNodes = allNodes.filter((n) => n.type === "career");
+
+  const activeRoleId = searchParams.get("role");
+  const activeStageParam = searchParams.get("stage");
+  const selectedProfessionForDetail = activeRoleId
+    ? professionOnlyNodes.find((n) => n.id === activeRoleId) || null
+    : null;
+  const selectedStageIndex =
+    activeStageParam !== null && !Number.isNaN(Number(activeStageParam))
+      ? Number(activeStageParam)
+      : null;
+
+  const openProfessionDetail = (node: { id: string }) => {
+    setSearchParams({ role: node.id });
+  };
+
+  const handleSelectStage = (idx: number | null) => {
+    if (!activeRoleId) return;
+    if (idx === null) {
+      if (activeStageParam !== null) {
+        navigate(-1);
+      } else {
+        setSearchParams({ role: activeRoleId });
+      }
+    } else {
+      setSearchParams({ role: activeRoleId, stage: String(idx) });
+    }
+  };
+
+  const closeProfessionDetail = () => {
+    if (activeStageParam !== null) {
+      setSearchParams({});
+    } else if (activeRoleId) {
+      navigate(-1);
+    }
+  };
 
   const isTargetProfession = (title: string) =>
     targetProfessions.some((tp) => tp.trim().toLowerCase() === title.trim().toLowerCase());
@@ -459,7 +496,7 @@ export default function InteractiveCareerMap() {
                     {selectedPersonalizedNodes.map((node) => (
                       <div
                         key={`pref_${node.id}`}
-                        onClick={() => setSelectedProfessionForDetail(node)}
+                        onClick={() => openProfessionDetail(node)}
                         className="p-3 rounded-xl border border-blue-300 dark:border-blue-800 bg-card hover:shadow-md transition-all cursor-pointer space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -671,7 +708,7 @@ export default function InteractiveCareerMap() {
                           onMouseLeave={() => setHoveredNode(null)}
                           onClick={() => {
                             if (node.type !== "center") {
-                              setSelectedProfessionForDetail(node);
+                              openProfessionDetail(node);
                             }
                           }}
                         >
@@ -730,7 +767,7 @@ export default function InteractiveCareerMap() {
                       return (
                         <Card
                           key={`card_${node.id}`}
-                          onClick={() => setSelectedProfessionForDetail(node)}
+                          onClick={() => openProfessionDetail(node)}
                           className={`cursor-pointer transition-all hover:shadow-md flex flex-col justify-between ${
                             highlighted ? "border-2 border-blue-500 bg-blue-50/40 dark:bg-blue-950/20" : ""
                           }`}
@@ -764,7 +801,11 @@ export default function InteractiveCareerMap() {
 
       <ProfessionDetailModal
         isOpen={!!selectedProfessionForDetail}
-        onClose={() => setSelectedProfessionForDetail(null)}
+        onClose={closeProfessionDetail}
+        selectedStageIndex={selectedStageIndex}
+        onSelectStage={handleSelectStage}
+        onOpenAccountLogin={() => setIsAccountModalOpen(true)}
+        isStudentLoggedIn={!!activeStudent}
         profession={selectedProfessionForDetail}
       />
 

@@ -111,12 +111,15 @@ export default function Index() {
     return () => clearInterval(timer);
   }, [allInstitutes.length]);
 
+  const formatCtcLpa = (lpa: number) =>
+    lpa >= 100 ? `₹${Number((lpa / 100).toFixed(2))} Cr` : `₹${Number(lpa.toFixed(2))} LPA`;
+
   const coreFeatures = [
     {
       icon: Building,
-      title: "Schools & Colleges Directory",
+      title: "All Institutes",
       description:
-        "2,300+ mapped schools & colleges with verified placement records and fees.",
+        "2,770+ mapped Indian & international schools and colleges with verified placements and fees.",
       color: "from-blue-600 to-blue-700",
       href: "/institutes",
       badge: "Verified Registry",
@@ -193,7 +196,7 @@ export default function Index() {
         {/* Subtle Map Coordinate Grid */}
         <div className="absolute inset-0 map-grid-pattern opacity-30 pointer-events-none" />
 
-        <div className="container relative px-3 sm:px-4 pt-4 pb-6 sm:pt-10 sm:pb-12 max-w-6xl mx-auto space-y-4 sm:space-y-7">
+        <div className="container relative px-3 sm:px-4 pt-3 pb-4 sm:pt-6 sm:pb-7 max-w-6xl mx-auto space-y-3 sm:space-y-5">
           {/* Header Layout: Compact mobile heading & subtitle (no redundant top tagline clutter) */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-5 pb-1">
             <div className="text-left max-w-xl">
@@ -220,7 +223,7 @@ export default function Index() {
             {coreFeatures.map((feature, index) => (
               <Card
                 key={index}
-                className="group relative overflow-hidden border border-border/80 hover:border-blue-500/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm min-h-[154px] sm:min-h-[176px]"
+                className="group relative overflow-hidden border border-border/80 hover:border-blue-500/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm min-h-[132px] sm:min-h-[154px]"
               >
                 <div className="absolute inset-0 bg-blue-500/[0.02] group-hover:bg-blue-500/[0.05] transition-colors" />
 
@@ -261,7 +264,7 @@ export default function Index() {
           </div>
 
           {/* Compact Trust Stats Bar (calm single-hue palette) */}
-          <div className="grid grid-cols-4 gap-2 sm:gap-4 pt-3 sm:pt-5 border-t border-border/60 max-w-4xl mx-auto">
+          <div className="grid grid-cols-4 gap-2 sm:gap-4 pt-2 sm:pt-3 border-t border-border/60 max-w-4xl mx-auto">
             <div className="text-center p-1.5 sm:p-2">
               <div className="text-base sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400">
                 {animatedNumbers.jobsListed.toLocaleString()}+
@@ -291,7 +294,7 @@ export default function Index() {
       </section>
 
       {/* Highlighted Registry: Verified Institutes & In-Demand Career Tracks */}
-      <section className="py-6 sm:py-12">
+      <section className="py-4 sm:py-8">
         <div className="container px-3 sm:px-4 max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-5 sm:gap-8">
             {/* Column 1: Top Verified Institutes */}
@@ -337,7 +340,7 @@ export default function Index() {
                           <span>{inst.location.city}, {inst.location.state}</span>
                           {inst.type !== "school" && inst.placement?.averagePackageLPA && (
                             <span className="ml-1 text-foreground font-medium">
-                              • Avg: ₹{inst.placement.averagePackageLPA} LPA
+                              • Avg: {formatCtcLpa(inst.placement.averagePackageLPA)}
                             </span>
                           )}
                         </div>
@@ -348,7 +351,7 @@ export default function Index() {
                             </Badge>
                           )}
                           <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 text-[10px] py-0 font-medium">
-                            {inst.audit?.status === "verified" ? "CAMPUS AUDITED" : "AUDIT PENDING"}
+                            {inst.audit?.status === "verified" ? "Campus Audited" : "Campus Audit Pending"}
                           </Badge>
                         </div>
                       </div>
@@ -427,10 +430,15 @@ export default function Index() {
             Direct HR placement verification, on-site campus audits, and 10 free student calculators &amp; planners.
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
-            <Link to="/institutes">
+            <Link to="/institutes?action=verify">
               <Button size="sm" variant="secondary" className="font-bold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4">
-                <ShieldCheck className="h-3.5 w-3.5 mr-1 text-blue-700" />
-                Submit Verification
+                <ShieldCheck className="h-3.5 w-3.5 mr-1 text-emerald-700" />
+                Placement Verification
+              </Button>
+            </Link>
+            <Link to="/institutes?action=audit">
+              <Button size="sm" variant="secondary" className="font-bold text-[11px] sm:text-xs h-8 sm:h-9 px-3.5 sm:px-4">
+                Book Campus Audit
               </Button>
             </Link>
             <Link to="/tools">

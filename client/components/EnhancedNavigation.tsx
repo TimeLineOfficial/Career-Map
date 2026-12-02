@@ -28,24 +28,29 @@ export default function EnhancedNavigation() {
       href: "/institutes",
       subItems: [
         {
-          label: "Institutes Directory",
+          label: "All Institutes",
           href: "/institutes",
-          description: "Search 2,300+ schools and colleges with verified placement data",
+          description: "Search 2,700+ global & Indian schools & colleges",
         },
         {
-          label: "Compare",
-          href: "/compare",
-          description: "Compare pros, cons, packages & ratings between colleges",
+          label: "Class 11th–12th Schools",
+          href: "/institutes?level=class_11_12",
+          description: "Compare CBSE, ICSE, State & IB senior secondary schools",
         },
         {
-          label: "Class 8-10th Board Guidance",
-          href: "/institutes",
-          description: "Explore top schools across UP Board, CBSE, and ICSE",
+          label: "Graduation (UG Colleges)",
+          href: "/institutes?level=ug",
+          description: "Explore B.Tech, MBBS, BBA, B.Sc, B.Com & Law colleges",
         },
         {
-          label: "Corporate Verified Placements",
-          href: "/institutes",
-          description: "Placement records confirmed directly by recruiting companies",
+          label: "Post-Graduation (PG Colleges)",
+          href: "/institutes?level=pg",
+          description: "Explore MBA, M.Tech, MD/MS, M.Sc & Master's programs",
+        },
+        {
+          label: "Ph.D & Research",
+          href: "/institutes?level=phd",
+          description: "Doctoral research institutes & central universities",
         },
       ],
     },
@@ -68,18 +73,7 @@ export default function EnhancedNavigation() {
       label: "Community Blogs",
       icon: BookOpen,
       href: "/blogs",
-      subItems: [
-        {
-          label: "All Community Articles",
-          href: "/blogs",
-          description: "Guides on courses, college audits, hostels, and careers",
-        },
-        {
-          label: "Write an Article",
-          href: "/blogs",
-          description: "Share your college experience and tips with other students",
-        },
-      ],
+      subItems: [],
     },
     {
       id: "career-guides",

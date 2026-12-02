@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,7 @@ export default function PlacementVerificationModal({
   const allInstitutes = loadInstitutes();
 
   const [selectedInstId, setSelectedInstId] = useState(institute?.id || "");
+  const [customInstName, setCustomInstName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [officialEmail, setOfficialEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -41,14 +42,19 @@ export default function PlacementVerificationModal({
   const [notes, setNotes] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  useEffect(() => {
+    setSelectedInstId(institute?.id || "");
+  }, [institute?.id, isOpen]);
+
   const selectedInstitute = allInstitutes.find((i) => i.id === selectedInstId) || institute;
+  const resolvedInstituteName = selectedInstitute?.name || customInstName.trim() || "Unlisted Institute";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     submitPlacementVerificationRequest({
       instituteId: selectedInstId || institute?.id || "unlisted",
-      instituteName: selectedInstitute?.name || "Unlisted Institute",
+      instituteName: resolvedInstituteName,
       contactPerson,
       officialEmail,
       phone,
@@ -125,13 +131,21 @@ export default function PlacementVerificationModal({
                 onChange={(e) => setSelectedInstId(e.target.value)}
                 className="w-full mt-1 px-3 py-2 border rounded-md bg-background text-xs"
               >
-                <option value="">-- Choose Institute --</option>
+                <option value="">-- Choose Listed Institute (or type below if unlisted) --</option>
                 {allInstitutes.map((inst) => (
                   <option key={inst.id} value={inst.id}>
                     {inst.name} ({inst.location.city})
                   </option>
                 ))}
               </select>
+              {!selectedInstId && (
+                <Input
+                  placeholder="Or type your institution name & city if not listed..."
+                  value={customInstName}
+                  onChange={(e) => setCustomInstName(e.target.value)}
+                  className="mt-2 text-xs"
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

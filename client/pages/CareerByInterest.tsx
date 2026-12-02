@@ -68,6 +68,7 @@ import {
 } from "../lib/indian-subjects-dataset";
 import AdvancedCareerMapping from "../components/AdvancedCareerMapping";
 import DynamicCareerMap from "../components/DynamicCareerMap";
+import { toast } from "sonner";
 
 const categoryIcons = {
   Science: FlaskConical,
@@ -104,6 +105,7 @@ export default function CareerByInterest() {
   } = useDataStore();
 
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  const [customSubjectInput, setCustomSubjectInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredSubjects, setFilteredSubjects] = useState<IndianSubject[]>(
     indianSubjectsDataset,
@@ -198,13 +200,23 @@ export default function CareerByInterest() {
     });
   };
 
+  const handleAddCustomSubject = () => {
+    const clean = customSubjectInput.trim();
+    if (!clean) return;
+    if (!selectedSubjects.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      setSelectedSubjects((prev) => [...prev, clean]);
+      toast.success(`Added "${clean}" to your selection`);
+    }
+    setCustomSubjectInput("");
+  };
+
   const findCareerMatches = () => {
     if (selectedSubjects.length === 0) {
-      alert("Please select at least one subject or interest");
+      toast.error("Please select or add at least one subject or interest first.");
       return;
     }
 
-    // Create comprehensive career matches across BOTH Academic Subjects & General Interests
+    // Create comprehensive career matches across Academic Subjects, General Interests & Custom Inputs
     const matches = selectedSubjects.flatMap<any>((subjectName) => {
       const subject = indianSubjectsDataset.find((s) => s.name === subjectName);
       if (subject) {
@@ -225,22 +237,54 @@ export default function CareerByInterest() {
       }
 
       const interest = allExtendedInterests.find((i) => i.name === subjectName);
-      if (!interest) return [];
+      if (interest) {
+        return interest.career_paths.map((path) => ({
+          path,
+          subject: interest.name,
+          category: interest.category,
+          description: `${interest.name} connects directly to ${path} with ${interest.growth_potential} career growth potential.`,
+          difficulty: "Medium",
+          trending: Boolean(interest.trending),
+          skills: (interest.related_skills || interest.keywords || []).slice(0, 5),
+          job_prospects: [interest.salary_range, `${interest.growth_potential} growth potential`],
+          education_requirements: (interest.education_levels || []).slice(0, 2),
+          growth_potential: interest.growth_potential || "medium",
+          salary_range: interest.salary_range || generateSalaryRange(path, interest.category),
+          match_score: interest.trending ? 88 : 76,
+        }));
+      }
 
-      return interest.career_paths.map((path) => ({
-        path,
-        subject: interest.name,
-        category: interest.category,
-        description: `${interest.name} connects directly to ${path} with ${interest.growth_potential} career growth potential.`,
-        difficulty: "Medium",
-        trending: Boolean(interest.trending),
-        skills: (interest.related_skills || interest.keywords || []).slice(0, 5),
-        job_prospects: [interest.salary_range, `${interest.growth_potential} growth potential`],
-        education_requirements: (interest.education_levels || []).slice(0, 2),
-        growth_potential: interest.growth_potential || "medium",
-        salary_range: interest.salary_range || generateSalaryRange(path, interest.category),
-        match_score: interest.trending ? 88 : 76,
-      }));
+      // Custom user-entered subject or skill
+      return [
+        {
+          path: `${subjectName} Specialist & Practitioner`,
+          subject: subjectName,
+          category: "Custom Track",
+          description: `Structured career pathway combining ${subjectName} with accredited UG/PG degrees, portfolio projects & commercial monetization.`,
+          difficulty: "Medium",
+          trending: true,
+          skills: [subjectName, "Applied Portfolio", "Digital Presence", "Client & Industry Skills"],
+          job_prospects: ["Specialized Firms", "Independent Studio / Consulting", "Global Remote Roles"],
+          education_requirements: ["Relevant UG Degree / Diploma", "Verified Certifications"],
+          growth_potential: "high",
+          salary_range: "₹4-35+ LPA",
+          match_score: 85,
+        },
+        {
+          path: `${subjectName} Entrepreneur & Educator`,
+          subject: subjectName,
+          category: "Custom Track",
+          description: `Build workshops, SaaS/product ventures, or accredited instruction around ${subjectName}.`,
+          difficulty: "Medium",
+          trending: false,
+          skills: [subjectName, "Business Management", "Content Strategy", "Finance"],
+          job_prospects: ["D2C Brand", "EdTech Instructor", "Advisory"],
+          education_requirements: ["BBA / B.Des / B.Tech Backup Degree"],
+          growth_potential: "medium",
+          salary_range: "₹5-50+ LPA",
+          match_score: 79,
+        },
+      ];
     });
 
     // Remove duplicates and sort by match score
@@ -795,14 +839,13 @@ export default function CareerByInterest() {
             paths
           </p>
           <p className="text-gray-600 dark:text-gray-400">
-            Comprehensive database of Indian education subjects from school to
-            college level
+            Comprehensive Indian &amp; international database of academic subjects, creative crafts, sports &amp; emerging fields
           </p>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
           {/* View Toggle */}
-          <div className="flex justify-center mb-6">
+          <div className="flex justify-center mb-5">
             <div className="bg-gray-100 dark:bg-gray-700 p-1 rounded-lg">
               <Button
                 variant={currentView === "subjects" ? "default" : "ghost"}
@@ -811,7 +854,7 @@ export default function CareerByInterest() {
                 className="mr-1"
               >
                 <BookOpen className="w-4 h-4 mr-2" />
-                Indian Subjects
+                Subjects
               </Button>
               <Button
                 variant={currentView === "interests" ? "default" : "ghost"}
@@ -819,9 +862,34 @@ export default function CareerByInterest() {
                 onClick={() => setCurrentView("interests")}
               >
                 <Star className="w-4 h-4 mr-2" />
-                General Interests
+                Interests
               </Button>
             </div>
+          </div>
+
+          {/* Custom Subject / Interest Add Bar */}
+          <div className="flex flex-col sm:flex-row gap-2 mb-4 p-3 rounded-lg border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20">
+            <Input
+              placeholder="Not seeing your subject or passion? Type anything (e.g., Woodworking, Bakery, Esports, Astrophysics)..."
+              value={customSubjectInput}
+              onChange={(e) => setCustomSubjectInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddCustomSubject();
+                }
+              }}
+              className="text-xs sm:text-sm h-9 bg-background"
+            />
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleAddCustomSubject}
+              disabled={!customSubjectInput.trim()}
+              className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0"
+            >
+              + Add Custom {currentView === "subjects" ? "Subject" : "Interest"}
+            </Button>
           </div>
 
           {/* Search and Filters */}
@@ -989,7 +1057,7 @@ export default function CareerByInterest() {
               <div className="mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-2">
                   <Star className="w-5 h-5 text-amber-500" />
-                  General & Emerging Interests ({filteredInterests.length})
+                  Passions, Crafts &amp; Emerging Interests ({filteredInterests.length})
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   Select your passionate areas or click 'More Details' to view career roadmaps, packages, and skills.
@@ -997,7 +1065,7 @@ export default function CareerByInterest() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {filteredInterests.slice(0, 32).map((interest) => (
+                {filteredInterests.slice(0, searchQuery.trim() ? 120 : 48).map((interest) => (
                   <InterestCard
                     key={interest.id}
                     interest={interest}

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import {
   Card,
@@ -9,8 +10,10 @@ import {
 } from "./ui/card";
 import { Badge } from "./ui/badge";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
+  Building,
   Target,
   Award,
   Clock,
@@ -19,7 +22,14 @@ import {
   CheckCircle,
   ExternalLink,
   PlayCircle,
+  MapPin,
+  SlidersHorizontal,
 } from "lucide-react";
+import {
+  queryInstitutes,
+  getAvailableCountries,
+  formatPackageLPA,
+} from "@/lib/institutes-dataset";
 
 interface CareerMapProps {
   currentStage: string;
@@ -54,6 +64,42 @@ export default function DynamicCareerMap({
 }: CareerMapProps) {
   const [careerPath, setCareerPath] = useState<CareerStep[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [activeStepIdx, setActiveStepIdx] = useState<number | null>(0);
+  const [preferredCountry, setPreferredCountry] = useState<string>("all");
+  const [preferredCity, setPreferredCity] = useState<string>("all");
+  const [maxBudgetINR, setMaxBudgetINR] = useState<number>(800000);
+  const navigate = useNavigate();
+
+  const availableCountries = useMemo(() => getAvailableCountries().slice(0, 12), []);
+  const cityChoices = useMemo(() => {
+    const sample = queryInstitutes({
+      country: preferredCountry !== "all" ? preferredCountry : "all",
+    });
+    const map = new Map<string, number>();
+    for (const inst of sample) {
+      map.set(inst.location.city, (map.get(inst.location.city) || 0) + 1);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 25)
+      .map(([c]) => c);
+  }, [preferredCountry]);
+
+  const budgetMatchingInstitutes = useMemo(() => {
+    const stageLevel =
+      activeStepIdx === 0 && (currentStage.includes("10") || currentStage.includes("8"))
+        ? "class_11_12"
+        : activeStepIdx !== null && activeStepIdx >= 2
+          ? "ug"
+          : "all";
+    return queryInstitutes({
+      country: preferredCountry !== "all" ? preferredCountry : "all",
+      city: preferredCity !== "all" ? preferredCity : "all",
+      level: stageLevel,
+      maxFee: maxBudgetINR > 0 ? maxBudgetINR : undefined,
+      sortBy: "rank",
+    }).slice(0, 6);
+  }, [activeStepIdx, currentStage, preferredCountry, preferredCity, maxBudgetINR]);
 
   // Comprehensive career mapping database with PCM/PCB specific paths
   const careerMappings = {
@@ -576,14 +622,14 @@ export default function DynamicCareerMap({
     working_professional_tech_transition: [
       {
         id: "step_1",
-        title: "Assess Current Skills & Market Gap",
+        title: "Audit Core Stack & Pick Target Tech Role",
         description:
-          "Evaluate transferable skills and identify technology learning path",
+          "Map your existing analytical/domain strengths to high-demand software, AI/ML, data, or cloud engineering roles.",
         duration: "2-4 weeks",
         requirements: [
-          "Current role analysis",
-          "Market research",
-          "Goal setting",
+          "Choose primary track (Full-Stack, Data/AI, Cloud/DevOps, or Cybersecurity)",
+          "Benchmark Python/SQL/JavaScript fundamentals on LeetCode & HackerRank",
+          "Target 20 real job descriptions from product & SaaS firms",
         ],
         difficulty: "Easy",
         importance: "Critical",
@@ -781,92 +827,283 @@ export default function DynamicCareerMap({
       return engineeringPath;
     }
 
-    // Default comprehensive path
+    // Smart concrete domain matching (instead of generic filler)
+    if (
+      goalLower.includes("chef") ||
+      goalLower.includes("culinary") ||
+      goalLower.includes("hotel") ||
+      goalLower.includes("hospitality")
+    ) {
+      return [
+        {
+          id: "culinary_foundations",
+          title: "Stage 1: School Stream & Culinary Safety",
+          description: `Prepare from ${stage.replace(/_/g, " ")} with home-kitchen knife skills, food nutrition basics & communication.`,
+          duration: "6-12 months",
+          requirements: ["Any 12th Stream (50%+)", "Food hygiene & nutrition basics", "English & hospitality aptitude"],
+          exams: ["NCHM JEE (for IHM Pusa/Mumbai)", "WGSHA Manipal Interview", "IIHM eCHAT"],
+          options: ["IHM Pusa (New Delhi)", "IHM Mumbai", "WGSHA Manipal", "Culinary Academy of India (Hyderabad)"],
+          difficulty: "Medium",
+          importance: "Critical",
+          nextSteps: ["Apply for NCHM JEE", "Build a recipe testing journal"],
+        },
+        {
+          id: "culinary_degree",
+          title: "Stage 2: B.Sc / BHM Culinary Arts & Industrial Training",
+          description: "Complete 3–4 yr hospitality/culinary degree with 6-month kitchen industrial exposure at 5-star hotels.",
+          duration: "3-4 years",
+          requirements: ["Classic Continental, Indian & Patisserie techniques", "HACCP & Kitchen Costing"],
+          options: ["B.Sc Hospitality & Hotel Admin", "BA Culinary Arts", "Diploma in Patisserie & Bakery"],
+          difficulty: "Medium",
+          importance: "Critical",
+          nextSteps: ["Complete 22-week hotel apprenticeship", "Compete in Young Chef Olympiads"],
+        },
+        {
+          id: "chef_progression",
+          title: "Stage 3: Commis Chef → Sous Chef → Executive / Restaurateur",
+          description: "Enter Luxury Hotel Management Trainee programs (Taj, Oberoi STEP, ITC) or global Michelin/cruise kitchens.",
+          duration: "2-5 years",
+          requirements: ["Menu Engineering & Cost Control", "Multi-kitchen brigade leadership"],
+          options: ["Oberoi STEP / Taj HOT Program", "Executive Chef (Luxury Hotels)", "Cloud Kitchen / Artisan Cafe Brand"],
+          difficulty: "Hard",
+          importance: "High",
+          nextSteps: ["Specialize in Signature Cuisine", "Apply for OCLD / MT cohorts"],
+        },
+      ];
+    }
+
+    if (
+      goalLower.includes("gaming") ||
+      goalLower.includes("esport") ||
+      goalLower.includes("game")
+    ) {
+      return [
+        {
+          id: "game_backup_degree",
+          title: "Stage 1: Academic Foundation + Safe Backup Degree",
+          description: "Pair competitive gaming/game-creation passion with a solid B.Tech CS, BCA, or B.Des degree so your career never depends on tournament luck alone.",
+          duration: "2-3 years",
+          requirements: ["Strong Math/CS or Digital Art in 11th–12th", "Parallel backup degree (B.Tech / BCA / BBA / B.Des)"],
+          exams: ["JEE Main / CUET / VITEEE", "UCEED / NID (for Game Art)"],
+          options: ["B.Tech Computer Science (Game Dev)", "B.Des Game Art & Animation", "BBA Sports & Esports Management"],
+          difficulty: "Medium",
+          importance: "Critical",
+          nextSteps: ["Keep 75%+ CGPA in backup degree", "Build 2 playable mini-games in Unity/Unreal"],
+        },
+        {
+          id: "game_dev_esports",
+          title: "Stage 2: Engine Mastery, Scrims & Studio Internships",
+          description: "Build Unreal Engine 5 / Unity C# / Blender portfolios OR qualify verified college esports leagues, casting & tournament ops.",
+          duration: "1-2 years",
+          requirements: ["C++ / C# & Shader Pipeline", "Playable itch.io/Steam demo OR documented scrim VOD analytics"],
+          options: ["Unity / Unreal Gameplay Programmer", "3D Character & Level Designer", "Esports Shoutcaster / Analyst / Broadcast Producer"],
+          difficulty: "Hard",
+          importance: "Critical",
+          nextSteps: ["Ship Global Game Jam entry", "Intern at Ubisoft India / Nazara / Krafton partners"],
+        },
+        {
+          id: "game_career",
+          title: "Stage 3: Studio Game Engineer, Tech Artist or Esports Org",
+          description: `Step into ${goal} roles across global AA/AAA studios, mobile gaming leaders, or esports league operations.`,
+          duration: "Ongoing",
+          requirements: ["Published shipped title or live tournament ops record", "Monetization & LiveOps analytics"],
+          options: ["Game Systems Engineer (₹8-32 LPA)", "Technical Artist", "Esports League Manager / Content Creator"],
+          difficulty: "Hard",
+          importance: "High",
+          nextSteps: ["Contribute to Unreal marketplace", "Build international studio network"],
+        },
+      ];
+    }
+
+    if (
+      goalLower.includes("music") ||
+      goalLower.includes("singer") ||
+      goalLower.includes("audio") ||
+      goalLower.includes("chef") ||
+      goalLower.includes("wood") ||
+      goalLower.includes("artisan") ||
+      goalLower.includes("craft")
+    ) {
+      return [
+        {
+          id: "craft_skill_base",
+          title: "Stage 1: Core Technique + Commercial Backup",
+          description: `Build formal mastery in ${goal} alongside a commerce, engineering, or design degree for sustainable income stability.`,
+          duration: "1-2 years",
+          requirements: ["Daily deliberate practice (rhythm/theory, CAD/woodjoinery, or studio craft)", "Trinity/abrsm Grades or Skill India/NID Portfolio"],
+          exams: ["CUET-UG (DU Music / Performing Arts)", "NID DAT / NIFT", "Trinity College London Graded Exams"],
+          options: ["B.Mus / BPA + BBA", "Sound Engineering Diploma (KM Music / SAE)", "Industrial Woodcraft & Furniture Design (NID / CEPT)"],
+          difficulty: "Medium",
+          importance: "Critical",
+          nextSteps: ["Record 5 mastered studio tracks or build 5 signature craft pieces"],
+        },
+        {
+          id: "craft_production",
+          title: "Stage 2: Production Tools, Copyright & Studio Apprenticeship",
+          description: "Master DAWs (Ableton/Logic Pro), acoustic engineering, CNC/bespoke furniture CAD, or independent D2C storefront economics.",
+          duration: "1-3 years",
+          requirements: ["DAW Mixing/Mastering OR Rhino/AutoCAD Furniture Prototyping", "IPRS / Royalty & Client Contract basics"],
+          options: ["Film Score / Jingle Sound Designer", "Acoustic & Live Event Producer", "Bespoke Architectural Furniture Studio"],
+          difficulty: "Hard",
+          importance: "Critical",
+          nextSteps: ["Collaborate with indie films/architects", "Launch commercial portfolio site"],
+        },
+      ];
+    }
+
+    if (
+      goalLower.includes("law") ||
+      goalLower.includes("advocate") ||
+      goalLower.includes("judge") ||
+      goalLower.includes("civil service") ||
+      goalLower.includes("ias") ||
+      goalLower.includes("upsc")
+    ) {
+      return [
+        {
+          id: "law_upsc_prep",
+          title: "Stage 1: National Entrance & Constitutional Foundations",
+          description: `Target premier Law Universities or UPSC foundation right from ${stage.replace(/_/g, " ")}.`,
+          duration: "1-2 years",
+          requirements: ["Daily newspaper + legal reasoning comprehension", "NCERT Polity, Economy, History (Class 6–12)"],
+          exams: ["CLAT-UG", "AILET (NLU Delhi)", "CUET-UG", "UPSC CSE (After Graduation)"],
+          options: ["NLSIU Bengaluru / NALSAR / NLU Delhi", "DU North Campus (Pol Sci / Eco / LL.B)", "BHU / JNU Humanities"],
+          difficulty: "Hard",
+          importance: "Critical",
+          nextSteps: ["Take 15 full-length CLAT/CUET mocks", "Start concise current affairs notes"],
+        },
+        {
+          id: "law_upsc_degree",
+          title: "Stage 2: Degree, Internships & Competitive Mains Prep",
+          description: "Complete BA/BBA LL.B or Honours graduation with High Court/Law Firm internships and structured Optional preparation.",
+          duration: "3-5 years",
+          requirements: ["Moot court memorials & legal research (SCC Online/Manupatra)", "Answer writing practice (UPSC GS + Optional)"],
+          exams: ["AIBE (Bar Council)", "UPSC CSE Prelims + Mains", "State Judicial Services (PCS-J)"],
+          options: ["Corporate M&A Law Firms (SAM/CAM/Khaitan)", "IAS / IPS / IFS Cadre", "Civil Judge / High Court Practice"],
+          difficulty: "Very Hard",
+          importance: "Critical",
+          nextSteps: ["Publish legal journal article", "Complete 3+ judicial/firm internships"],
+        },
+      ];
+    }
+
+    if (
+      goalLower.includes("pilot") ||
+      goalLower.includes("aviation") ||
+      goalLower.includes("aerospace") ||
+      goalLower.includes("space") ||
+      goalLower.includes("astro")
+    ) {
+      return [
+        {
+          id: "aero_stage_1",
+          title: "Stage 1: Class 12th PCM + DGCA Medicals / JEE",
+          description: "Physics & Mathematics in 12th are mandatory for Commercial Pilot License (CPL), Air Force AFCAT/NDA, and B.Tech Aerospace.",
+          duration: "2 years",
+          requirements: ["55%+ in Physics & Maths (Class 12th / NIOS On-Demand)", "DGCA Class 2 & Class 1 Medical Fitness (for Pilots)"],
+          exams: ["DGCA CPL Exams (Navigation, Meteorology, Air Regs)", "JEE Main + Advanced (for IIST/IIT)", "NDA / AFCAT"],
+          options: ["IGRUA Raebareli", "Indigo / Air India Cadet Pilot Program", "IIST Trivandrum (ISRO Pipeline) / IIT Bombay Aero"],
+          difficulty: "Hard",
+          importance: "Critical",
+          nextSteps: ["Get DGCA Computer Number", "Clear Class 1 Medical early"],
+        },
+        {
+          id: "aero_stage_2",
+          title: "Stage 2: 200 Flying Hours / Propulsion & Avionics Research",
+          description: "Complete 200-hr flight training + Multi-Engine Instrument Rating (MEIR) OR B.Tech/MS in Propulsion, CFD & Satellite Systems.",
+          duration: "2-4 years",
+          requirements: ["200 hrs solo/dual CPL + RTR(A) license", "OR MATLAB, ANSYS CFD, Orbital Mechanics & GNC Systems"],
+          exams: ["DGCA Flying Checkride + Type Rating (A320/B737)", "GATE Aerospace (AE)", "GRE (For MIT/TU Delft MS)"],
+          options: ["First Officer Commercial Airlines (₹18-45 LPA)", "ISRO / DRDO Scientist", "Skyroot / Agnikul / Airbus Propulsions"],
+          difficulty: "Hard",
+          importance: "Critical",
+          nextSteps: ["Complete Type Rating / M.Tech Specialization"],
+        },
+      ];
+    }
+
+    if (
+      goalLower.includes("finance") ||
+      goalLower.includes("bank") ||
+      goalLower.includes("account") ||
+      goalLower.includes("commerce") ||
+      goalLower.includes("mba") ||
+      goalLower.includes("consult") ||
+      goalLower.includes("manager")
+    ) {
+      return careerMappings.class_11_12_commerce_business;
+    }
+
+    if (
+      goalLower.includes("design") ||
+      goalLower.includes("art") ||
+      goalLower.includes("media") ||
+      goalLower.includes("film") ||
+      goalLower.includes("architect")
+    ) {
+      return careerMappings.class_11_12_arts_creative;
+    }
+
+    // Domain-specific concrete track for Tech/Data/Product/Specialized targets
     return [
       {
-        id: "assess",
-        title: "Assess Current Position & Set Goals",
-        description: `Evaluate your current education level (${stage}) and define clear career objectives`,
-        duration: "2-4 weeks",
+        id: "foundations",
+        title: `Stage 1: ${goal} Core Curriculum & Prerequisites`,
+        description: `Build measurable academic foundations and quantitative literacy aligned to ${goal} from ${stage.replace(/_/g, " ")}.`,
+        duration: "6-12 months",
         requirements: [
-          "Self assessment",
-          "Goal clarification",
-          "Market research",
+          `Master core prerequisites & tools required for ${goal}`,
+          "Solve 150+ structured domain exercises and case studies",
+          "Maintain strong academic CGPA / Board percentage for top college cutoffs",
         ],
-        difficulty: "Easy",
-        importance: "Critical",
-        resources: [
-          { title: "Career Assessment Tools", type: "link" },
-          { title: "Goal Setting Workshop", type: "video" },
+        options: [
+          "CBSE / ICSE / IB Relevant Stream + Mathematics",
+          "CUET-UG / JEE / CAT / GATE Entrance Prep",
+          "Foundational Industry Certification (Google / NPTEL / Coursera)",
         ],
-        nextSteps: ["Skill gap analysis", "Learning path design"],
-      },
-      {
-        id: "plan",
-        title: "Create Detailed Learning Plan",
-        description: `Develop comprehensive roadmap towards ${goal}`,
-        duration: "1-2 weeks",
-        requirements: [
-          "Clear goals",
-          "Resource identification",
-          "Timeline creation",
-        ],
+        exams: ["CUET-UG", "JEE / NEET / CAT / CLAT (Track Specific)", "AP / SAT / IELTS (Global)"],
+        nextSteps: ["Shortlist 6 target colleges under budget", "Start 1st real domain project"],
         difficulty: "Medium",
-        importance: "High",
-        resources: [
-          { title: "Learning Path Templates", type: "link" },
-          { title: "Study Planning Guide", type: "course" },
-        ],
-        nextSteps: ["Resource acquisition", "Learning commencement"],
+        importance: "Critical",
       },
       {
-        id: "execute",
-        title: "Execute Learning Plan",
-        description:
-          "Begin systematic skill development and knowledge acquisition",
-        duration: "6-24 months",
-        requirements: ["Dedication", "Resources", "Consistent practice"],
+        id: "degree_specialization",
+        title: `Stage 2: Target Degree, Exams & Practical Portfolio`,
+        description: `Enter an accredited UG/PG institution or specialized program feeding directly into ${goal}.`,
+        duration: "2-4 years",
+        requirements: [
+          "Complete 3+ real-world domain projects, internships, or lab research",
+          "Build verified GitHub / Behance / Case-Study portfolio",
+          "Clear domain benchmark exams & technical screening rounds",
+        ],
+        options: [
+          "Tier-1 Public Universities (IIT / NIT / IIM / DU / BHU / AIIMS)",
+          "Accredited Private & Global Universities (BITS / Manipal / MIT / NUS)",
+          "Live Startup / Corporate Summer Internships",
+        ],
+        exams: ["GATE / CAT / GMAT / GRE", "Domain Professional Certifications"],
+        nextSteps: ["Complete 8–12 week verified internship", "Mock technical & case interviews"],
         difficulty: "Hard",
         importance: "Critical",
-        options: [
-          "Formal Education Programs",
-          "Online Course Platforms",
-          "Self-Directed Learning",
-          "Mentorship Programs",
-          "Practical Projects",
-        ],
-        resources: [
-          { title: "Online Learning Platforms", type: "link" },
-          { title: "Study Techniques Masterclass", type: "video" },
-          { title: "Project-Based Learning", type: "course" },
-        ],
-        nextSteps: ["Skill validation", "Opportunity application"],
       },
       {
-        id: "apply",
-        title: "Apply Knowledge & Seek Opportunities",
-        description:
-          "Put learning into practice and pursue career opportunities",
-        duration: "3-12 months",
+        id: "career_launch",
+        title: `Stage 3: Industry Entry & Package Progression in ${goal}`,
+        description: "Convert campus placements, pre-placement offers (PPOs), and referrals into full-time high-growth roles.",
+        duration: "6-12 months",
         requirements: [
-          "Acquired skills",
-          "Portfolio/certificates",
-          "Professional network",
+          "Quantified internship impact metrics on ATS-ready 1-page resume",
+          "20+ targeted applications via alumni & recruiter referrals",
+          "Negotiation readiness using verified CTC benchmarks",
         ],
-        difficulty: "Medium",
-        importance: "Critical",
         options: [
-          "Job Applications",
-          "Internship Programs",
-          "Freelance Projects",
-          "Further Education",
-          "Entrepreneurship",
+          "Campus Placement Drives & PPO Conversions",
+          "Global Remote / Off-Campus Product & Consulting Roles",
+          "Fellowships / Funded Postgrad Research",
         ],
-        resources: [
-          { title: "Job Search Strategies", type: "course" },
-          { title: "Interview Preparation", type: "video" },
-          { title: "Career Networking Guide", type: "link" },
-        ],
+        nextSteps: ["Accept offer & build 1st-year specialization plan", "Mentor junior cohort"],
+        difficulty: "Hard",
+        importance: "High",
       },
     ];
   };
@@ -970,190 +1207,326 @@ export default function DynamicCareerMap({
         </div>
       </div>
 
-      <div className="relative">
-        {/* Progress Line */}
-        <div className="absolute left-[18px] sm:left-6 top-8 bottom-0 w-0.5 sm:w-1 bg-gradient-to-b from-blue-500 via-green-500 to-purple-500 rounded-full opacity-30"></div>
+      {/* Compact Clickable Stage Cards (2-3 column grid on tablet/desktop, zero empty space) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {careerPath.map((step, index) => {
+          const isActive = activeStepIdx === index;
+          return (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => setActiveStepIdx(isActive ? null : index)}
+              className={`text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2 ${
+                isActive
+                  ? "border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-2 ring-blue-500/30 shadow-md"
+                  : "border-border bg-card hover:border-blue-400 hover:shadow-sm"
+              }`}
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-xs text-blue-700 dark:text-blue-400">
+                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white inline-flex items-center justify-center text-[11px]">
+                      {index + 1}
+                    </span>
+                    Stage {index + 1}
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    <Clock className="w-2.5 h-2.5 mr-1" />
+                    {step.duration}
+                  </Badge>
+                </div>
+                <div className="font-bold text-sm text-foreground leading-snug">{step.title}</div>
+                <p className="text-xs text-muted-foreground line-clamp-2">{step.description}</p>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-border/60 text-[11px]">
+                <span className="text-muted-foreground">
+                  {step.exams?.length ? `${step.exams.length} Exams` : `${step.options?.length || 3} Options`}
+                </span>
+                <span className="font-semibold text-blue-600 dark:text-blue-400">
+                  {isActive ? "Showing Details Below ↑" : "Click to Expand →"}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-        {careerPath.map((step, index) => (
-          <div key={step.id} className="relative flex items-start mb-4 sm:mb-6">
-            {/* Step Number */}
-            <div className="flex-shrink-0 w-9 h-9 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm sm:text-base shadow-md z-10 border-2 sm:border-4 border-white dark:border-gray-800">
-              {index + 1}
-            </div>
+      {/* Expanded Stage Deep-Dive + City & Max Fee Budget College Filter */}
+      {(() => {
+        const selectedSteps =
+          activeStepIdx !== null && careerPath[activeStepIdx]
+            ? [{ step: careerPath[activeStepIdx], index: activeStepIdx }]
+            : careerPath.map((step, index) => ({ step, index }));
+        return (
+          <div className="space-y-4">
+            {activeStepIdx !== null && (
+              <div className="flex items-center justify-between">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setActiveStepIdx(null)}
+                  className="text-xs h-7 gap-1"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Show All Stages Together
+                </Button>
+                <span className="text-[11px] text-muted-foreground">
+                  Viewing Stage {activeStepIdx + 1} of {careerPath.length}
+                </span>
+              </div>
+            )}
 
-            {/* Step Content */}
-            <Card className="ml-3 sm:ml-5 flex-1 min-w-0 hover:shadow-lg transition-shadow duration-200 border-l-4 border-blue-500">
-              <CardHeader className="p-3.5 sm:p-5 pb-2.5 sm:pb-3">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-base sm:text-lg mb-1 text-gray-900 dark:text-gray-100 leading-snug">
-                      {step.title}
-                    </CardTitle>
-                    <CardDescription className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-snug">
-                      {step.description}
-                    </CardDescription>
+            {selectedSteps.map(({ step, index }) => (
+              <Card key={step.id} className="border-l-4 border-blue-500 shadow-sm">
+                <CardHeader className="p-3.5 sm:p-5 pb-2.5 sm:pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[11px] font-bold text-blue-600 mb-0.5">
+                        STAGE {index + 1} ROADMAP DETAILS
+                      </div>
+                      <CardTitle className="text-base sm:text-lg mb-1 text-foreground leading-snug">
+                        {step.title}
+                      </CardTitle>
+                      <CardDescription className="text-xs sm:text-sm leading-snug">
+                        {step.description}
+                      </CardDescription>
+                    </div>
+                    <div className="flex flex-wrap sm:flex-col gap-1.5 shrink-0">
+                      <Badge variant="outline" className="text-[11px] whitespace-nowrap">
+                        <Clock className="w-3 h-3 mr-1" />
+                        {step.duration}
+                      </Badge>
+                      {step.difficulty && (
+                        <Badge className={`text-[11px] ${getDifficultyColor(step.difficulty)}`}>
+                          {step.difficulty}
+                        </Badge>
+                      )}
+                      {step.importance && (
+                        <Badge className={`text-[11px] ${getImportanceColor(step.importance)}`}>
+                          {step.importance}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap sm:flex-col gap-1.5 shrink-0">
-                    <Badge
-                      variant="outline"
-                      className="text-[11px] whitespace-nowrap"
+                </CardHeader>
+
+                <CardContent className="p-3.5 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
+                  {/* Requirements */}
+                  {step.requirements && step.requirements.length > 0 && (
+                    <div>
+                      <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                        What to Study &amp; Key Prerequisites:
+                      </h5>
+                      <ul className="text-xs sm:text-sm space-y-1.5">
+                        {step.requirements.map((req, i) => (
+                          <li key={i} className="flex items-start gap-2.5">
+                            <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 flex-shrink-0" />
+                            <span className="text-muted-foreground">{req}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Options */}
+                  {step.options && step.options.length > 0 && (
+                    <div>
+                      <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <Target className="w-4 h-4 text-purple-600" />
+                        Recommended Courses &amp; Institutions:
+                      </h5>
+                      <div className="flex flex-wrap gap-1.5">
+                        {step.options.map((option, i) => (
+                          <Badge key={i} variant="secondary" className="text-xs px-2.5 py-1">
+                            {option}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Exams */}
+                  {step.exams && step.exams.length > 0 && (
+                    <div>
+                      <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <Award className="w-4 h-4 text-yellow-600" />
+                        Target Exams:
+                      </h5>
+                      <div className="flex flex-wrap gap-1.5">
+                        {step.exams.map((exam, i) => (
+                          <Badge key={i} variant="destructive" className="text-xs">
+                            <Award className="w-3 h-3 mr-1" />
+                            {exam}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Resources */}
+                  {step.resources && step.resources.length > 0 && (
+                    <div>
+                      <h5 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 text-indigo-600" />
+                        Learning Resources:
+                      </h5>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {step.resources.map((resource, i) => (
+                          <div key={i} className="flex items-center gap-2 p-2 bg-muted/40 rounded-lg text-xs">
+                            {resource.type === "video" && <PlayCircle className="w-4 h-4 text-red-600 shrink-0" />}
+                            {resource.type === "link" && <ExternalLink className="w-4 h-4 text-blue-600 shrink-0" />}
+                            {resource.type === "course" && <BookOpen className="w-4 h-4 text-green-600 shrink-0" />}
+                            <span>{resource.title}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Next Steps Preview */}
+                  {step.nextSteps && step.nextSteps.length > 0 && (
+                    <div className="pt-3 border-t">
+                      <h5 className="font-semibold text-sm mb-1.5 flex items-center gap-2">
+                        <ArrowRight className="w-4 h-4 text-blue-600" />
+                        Immediate Next Steps:
+                      </h5>
+                      <div className="text-xs sm:text-sm text-muted-foreground space-y-1">
+                        {step.nextSteps.slice(0, 3).map((next, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 bg-blue-600 rounded-full" />
+                            <span>{next}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+
+            {/* Preferred City & Fee Budget Matching Colleges Box */}
+            <Card className="border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/15">
+              <CardContent className="p-3.5 sm:p-5 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-4 w-4 text-blue-600" />
+                    Find Colleges &amp; Schools for This Stage Within Your Budget
+                  </div>
+                  <Badge variant="outline" className="text-[11px]">
+                    Max Tuition: ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}/yr
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                  <div>
+                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Country</label>
+                    <select
+                      value={preferredCountry}
+                      onChange={(e) => {
+                        setPreferredCountry(e.target.value);
+                        setPreferredCity("all");
+                      }}
+                      className="w-full h-8 px-2.5 border rounded-md bg-background text-xs"
                     >
-                      <Clock className="w-3 h-3 mr-1" />
-                      {step.duration}
-                    </Badge>
-                    {step.difficulty && (
-                      <Badge
-                        className={`text-[11px] ${getDifficultyColor(step.difficulty)}`}
-                      >
-                        {step.difficulty}
-                      </Badge>
-                    )}
-                    {step.importance && (
-                      <Badge
-                        className={`text-[11px] ${getImportanceColor(step.importance)}`}
-                      >
-                        {step.importance}
-                      </Badge>
-                    )}
+                      <option value="all">All Countries</option>
+                      {availableCountries.map((c) => (
+                        <option key={c.country} value={c.country}>
+                          {c.country} ({c.count})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Preferred City</label>
+                    <select
+                      value={preferredCity}
+                      onChange={(e) => setPreferredCity(e.target.value)}
+                      className="w-full h-8 px-2.5 border rounded-md bg-background text-xs"
+                    >
+                      <option value="all">Any City</option>
+                      {cityChoices.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-muted-foreground flex justify-between mb-1">
+                      <span>Annual Fee Slider</span>
+                      <span className="font-bold text-blue-600">
+                        ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}
+                      </span>
+                    </label>
+                    <input
+                      type="range"
+                      min={50000}
+                      max={5000000}
+                      step={50000}
+                      value={maxBudgetINR}
+                      onChange={(e) => setMaxBudgetINR(Number(e.target.value))}
+                      className="w-full accent-blue-600 cursor-pointer"
+                    />
                   </div>
                 </div>
-              </CardHeader>
 
-              <CardContent className="p-3.5 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
-                {/* Requirements */}
-                {step.requirements && step.requirements.length > 0 && (
-                  <div>
-                    <h5 className="font-semibold text-sm mb-3 text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      Requirements:
-                    </h5>
-                    <ul className="text-sm space-y-2">
-                      {step.requirements.map((req, i) => (
-                        <li key={i} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
-                          <span className="text-gray-600 dark:text-gray-300">
-                            {req}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Options */}
-                {step.options && step.options.length > 0 && (
-                  <div>
-                    <h5 className="font-semibold text-sm mb-3 text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <Target className="w-4 h-4 text-purple-600" />
-                      Available Options:
-                    </h5>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {step.options.map((option, i) => (
-                        <Badge
-                          key={i}
-                          variant="secondary"
-                          className="text-xs p-2 justify-start"
-                        >
-                          {option}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Exams */}
-                {step.exams && step.exams.length > 0 && (
-                  <div>
-                    <h5 className="font-semibold text-sm mb-3 text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <Award className="w-4 h-4 text-yellow-600" />
-                      Key Exams:
-                    </h5>
-                    <div className="flex flex-wrap gap-2">
-                      {step.exams.map((exam, i) => (
-                        <Badge
-                          key={i}
-                          variant="destructive"
-                          className="text-xs"
-                        >
-                          <Award className="w-3 h-3 mr-1" />
-                          {exam}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Resources */}
-                {step.resources && step.resources.length > 0 && (
-                  <div>
-                    <h5 className="font-semibold text-sm mb-3 text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-indigo-600" />
-                      Learning Resources:
-                    </h5>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {step.resources.map((resource, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
-                        >
-                          {resource.type === "video" && (
-                            <PlayCircle className="w-4 h-4 text-red-600" />
-                          )}
-                          {resource.type === "link" && (
-                            <ExternalLink className="w-4 h-4 text-blue-600" />
-                          )}
-                          {resource.type === "course" && (
-                            <BookOpen className="w-4 h-4 text-green-600" />
-                          )}
-                          <span className="text-xs text-gray-700 dark:text-gray-300">
-                            {resource.title}
-                          </span>
+                {budgetMatchingInstitutes.length === 0 ? (
+                  <p className="text-center py-2 text-muted-foreground">
+                    No matching institutes in this city &amp; budget range yet. Increase budget slider or choose "Any City".
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {budgetMatchingInstitutes.map((inst) => (
+                      <div
+                        key={inst.id}
+                        onClick={() => navigate(`/institute/${inst.id}`)}
+                        className="p-2.5 rounded-lg border bg-card hover:border-blue-500 cursor-pointer transition-colors flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-foreground truncate">{inst.name}</div>
+                          <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <MapPin className="h-3 w-3 text-blue-500 shrink-0" />
+                            <span className="truncate">{inst.location.city}, {inst.location.country || "India"}</span>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Next Steps Preview */}
-                {step.nextSteps && step.nextSteps.length > 0 && (
-                  <div className="pt-4 border-t border-gray-200 dark:border-gray-600">
-                    <h5 className="font-semibold text-sm mb-2 text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <ArrowRight className="w-4 h-4 text-blue-600" />
-                      Next Steps:
-                    </h5>
-                    <div className="text-sm text-gray-600 dark:text-gray-300 space-y-1">
-                      {step.nextSteps.slice(0, 3).map((next, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <div className="w-1.5 h-1.5 bg-blue-600 rounded-full"></div>
-                          <span>{next}</span>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold text-blue-600 text-[11px]">
+                            ₹{inst.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr
+                          </div>
+                          {inst.type !== "school" && (
+                            <div className="text-[10px] text-emerald-600">
+                              Avg: {formatPackageLPA(inst.placement.averagePackageLPA)}
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </CardContent>
             </Card>
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       {/* Action Buttons */}
-      <div className="flex flex-wrap gap-4 justify-center pt-8 border-t border-gray-200 dark:border-gray-700">
-        <Button className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-          <BookOpen className="w-4 h-4" />
-          Get Detailed Study Guide
+      <div className="flex flex-wrap gap-3 justify-center pt-4 border-t border-gray-200 dark:border-gray-700">
+        <Button
+          size="sm"
+          onClick={() => navigate("/institutes")}
+          className="gap-1.5 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+        >
+          <Building className="w-4 h-4" />
+          Explore All Institutes
         </Button>
-        <Button variant="outline" className="gap-2">
-          <Users className="w-4 h-4" />
-          Connect with Mentors
-        </Button>
-        <Button variant="outline" className="gap-2">
-          <Star className="w-4 h-4" />
-          Save Career Map
-        </Button>
-        <Button variant="outline" className="gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => navigate("/compare")}
+          className="gap-1.5"
+        >
           <Target className="w-4 h-4" />
-          Track Progress
+          Compare Colleges
         </Button>
       </div>
 

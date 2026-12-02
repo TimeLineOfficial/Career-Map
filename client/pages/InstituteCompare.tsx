@@ -5,6 +5,7 @@ import {
   loadInstitutes,
   compareInstitutes,
   ComparisonResult,
+  formatPackageLPA,
 } from "@/lib/institutes-dataset";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import {
   DollarSign,
   GraduationCap,
   Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import InstituteDetailModal from "@/components/institutes/InstituteDetailModal";
 import DirectApplyModal from "@/components/institutes/DirectApplyModal";
@@ -77,10 +79,16 @@ export default function InstituteCompare() {
   const removeInstitute = (idToRemove: string) => {
     const updated = selectedIds.filter((id) => id !== idToRemove);
     if (updated.length === 0) {
-      navigate("/institutes");
+      setSearchParams({});
     } else {
       setSearchParams({ ids: updated.join(",") });
     }
+  };
+
+  const clearAllInstitutes = () => {
+    setSearchParams({});
+    setPickerIds([]);
+    setCandidateToAdd("");
   };
 
   const addInstitute = () => {
@@ -217,29 +225,39 @@ export default function InstituteCompare() {
             </h1>
           </div>
 
-          {/* Add candidate dropdown */}
-          {institutes.length < 4 && (
-            <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-              <select
-                value={candidateToAdd}
-                onChange={(e) => setCandidateToAdd(e.target.value)}
-                className="w-full sm:w-auto min-w-0 flex-1 px-2.5 py-1 border rounded-md bg-background text-[11px] sm:text-xs h-8 truncate"
-              >
-                <option value="">+ Add institute...</option>
-                {allInstitutes
-                  .filter((i) => !selectedIds.includes(i.id))
-                  .slice(0, 120)
-                  .map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.shortName || i.name} ({i.location.city})
-                    </option>
-                  ))}
-              </select>
-              <Button size="sm" onClick={addInstitute} disabled={!candidateToAdd} className="text-xs h-8 px-2.5 gap-1 shrink-0">
-                <Plus className="h-3.5 w-3.5" /> Add
-              </Button>
-            </div>
-          )}
+          {/* Add candidate dropdown + Clear All */}
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
+            {institutes.length < 4 && (
+              <>
+                <select
+                  value={candidateToAdd}
+                  onChange={(e) => setCandidateToAdd(e.target.value)}
+                  className="w-full sm:w-auto min-w-0 flex-1 px-2.5 py-1 border rounded-md bg-background text-[11px] sm:text-xs h-8 truncate"
+                >
+                  <option value="">+ Add institute...</option>
+                  {allInstitutes
+                    .filter((i) => !selectedIds.includes(i.id))
+                    .slice(0, 120)
+                    .map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.shortName || i.name} ({i.location.city})
+                      </option>
+                    ))}
+                </select>
+                <Button size="sm" onClick={addInstitute} disabled={!candidateToAdd} className="text-xs h-8 px-2.5 gap-1 shrink-0">
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </Button>
+              </>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={clearAllInstitutes}
+              className="text-xs h-8 px-2.5 gap-1 shrink-0 text-rose-600 border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/30"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Clear All
+            </Button>
+          </div>
         </div>
 
         {/* VERDICT SUMMARY CARD (Compact on Mobile) */}
@@ -345,8 +363,8 @@ export default function InstituteCompare() {
                         <Badge className={`text-[9px] px-1 py-0 ${inst.placement.status === "verified" ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"}`}>
                           {inst.placement.status === "verified" ? "Verified" : "Claim Only"}
                         </Badge>
-                        <div>Avg: <strong className="text-emerald-600">₹{inst.placement.averagePackageLPA}L</strong></div>
-                        <div>Top: <strong className="text-purple-600">₹{inst.placement.highestPackageLPA}L</strong></div>
+                        <div>Avg: <strong className="text-emerald-600">{formatPackageLPA(inst.placement.averagePackageLPA)}</strong></div>
+                        <div>Top: <strong className="text-purple-600">{formatPackageLPA(inst.placement.highestPackageLPA)}</strong></div>
                         <div>Rate: <strong>{inst.placement.lastYearPlacementRate}%</strong></div>
                       </>
                     ) : (
@@ -370,7 +388,7 @@ export default function InstituteCompare() {
                       ⭐ {inst.ratings.overall}/10 <span className="text-[10px] text-blue-600 dark:text-blue-400">• 👥 {inst.studentCommunityRating ?? inst.ratings.overall}/10</span>
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      {inst.audit.status === "verified" ? "✓ Audit Verified" : "Audit Pending"} • Fac: {inst.ratings.faculty}
+                      {inst.audit.status === "verified" ? "✓ Campus Audited" : "Campus Audit Pending"} • Fac: {inst.ratings.faculty}
                     </div>
                   </div>
                 ))}
@@ -510,11 +528,13 @@ export default function InstituteCompare() {
                         ) : (
                           <AlertTriangle className="h-4 w-4 text-orange-600 flex-shrink-0" />
                         )}
-                        <span>{isAudited ? "AUDIT VERIFIED" : "CAMPUS DETAIL: UNVERIFIED"}</span>
+                        <span>{isAudited ? "Campus Audited" : "Campus Audit Pending"}</span>
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-1">
                         {isAudited
-                          ? `Inspected by ${inst.audit.auditTeamSize} auditors (${inst.audit.lastAuditDate})`
+                          ? inst.audit.auditTeamSize
+                            ? `Inspected by ${inst.audit.auditTeamSize} auditors (${inst.audit.lastAuditDate || "Verified"})`
+                            : "Campus infrastructure & accreditation verified"
                           : "Physical on-site inspection pending"}
                       </div>
                     </td>
@@ -596,11 +616,11 @@ export default function InstituteCompare() {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Average CTC:</span>
-                          <strong className="text-emerald-600">₹{inst.placement.averagePackageLPA} LPA</strong>
+                          <strong className="text-emerald-600">{formatPackageLPA(inst.placement.averagePackageLPA)}</strong>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Highest CTC:</span>
-                          <strong className="text-purple-600">₹{inst.placement.highestPackageLPA} LPA</strong>
+                          <strong className="text-purple-600">{formatPackageLPA(inst.placement.highestPackageLPA)}</strong>
                         </div>
                         <div className="text-[10px] text-muted-foreground pt-1">
                           Top Recruiters: {inst.placement.topRecruiters.slice(0, 4).join(", ")}

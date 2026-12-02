@@ -355,6 +355,15 @@ export function getOwnershipBadgeLabel(inst: Institute): string {
   }
 }
 
+export function formatPackageLPA(lpa?: number | null): string {
+  if (lpa === undefined || lpa === null || lpa <= 0) return "N/A";
+  if (lpa >= 100) {
+    const crores = Number((lpa / 100).toFixed(2));
+    return `₹${crores} Cr`;
+  }
+  return `₹${Number(lpa.toFixed(2))} LPA`;
+}
+
 export function hasVerifiedWhatsapp(whatsapp?: string, phone?: string): boolean {
   const raw = (whatsapp || "").trim();
   if (!raw) return false;
@@ -1740,11 +1749,35 @@ function migrateLegacyStorageIfNeeded(): void {
   }
 }
 
+let _cachedInstitutesList: Institute[] | null = null;
+let _cachedOverridesStr: string | null = null;
+let _cachedDeletedStr: string | null = null;
+let _cachedStorageObj: unknown = null;
+
+export function invalidateInstitutesCache(): void {
+  _cachedInstitutesList = null;
+  _cachedOverridesStr = null;
+  _cachedDeletedStr = null;
+}
+
 export function loadInstitutes(): Institute[] {
   try {
     migrateLegacyStorageIfNeeded();
-    const overrides = readOverridesMap();
-    const deleted = readDeletedIds();
+    const overridesRaw = localStorage.getItem(OVERRIDES_STORAGE_KEY);
+    const deletedRaw = localStorage.getItem(DELETED_IDS_STORAGE_KEY);
+    const storageObj = typeof globalThis !== "undefined" ? (globalThis as any).localStorage : null;
+
+    if (
+      _cachedInstitutesList &&
+      _cachedStorageObj === storageObj &&
+      _cachedOverridesStr === overridesRaw &&
+      _cachedDeletedStr === deletedRaw
+    ) {
+      return _cachedInstitutesList;
+    }
+
+    const overrides: Record<string, Institute> = overridesRaw ? JSON.parse(overridesRaw) : {};
+    const deleted: Set<string> = deletedRaw ? new Set(JSON.parse(deletedRaw).map(String)) : new Set();
 
     const customCreated: Institute[] = [];
     for (const [id, inst] of Object.entries(overrides)) {
@@ -1760,7 +1793,12 @@ export function loadInstitutes(): Institute[] {
       mergedSeeds.push(override ? sanitizeOverrideInst(override) : seed);
     }
 
-    return [...customCreated, ...mergedSeeds];
+    const result = [...customCreated, ...mergedSeeds];
+    _cachedInstitutesList = result;
+    _cachedOverridesStr = overridesRaw;
+    _cachedDeletedStr = deletedRaw;
+    _cachedStorageObj = storageObj;
+    return result;
   } catch {
     return initialInstitutes;
   }
@@ -1844,6 +1882,7 @@ export function saveInstitutes(institutes: Institute[]): void {
   }
   localStorage.removeItem(INSTITUTES_STORAGE_KEY);
   localStorage.setItem(SEED_REVISION_KEY, CURRENT_SEED_REVISION);
+  invalidateInstitutesCache();
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("institutes-updated"));

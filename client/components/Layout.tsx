@@ -74,24 +74,29 @@ export default function Layout({ children }: LayoutProps) {
       description: getText("nav_institutes_desc"),
       subItems: [
         {
-          label: "Institutes Directory",
+          label: "All Institutes",
           href: "/institutes",
-          description: "Search 2,300+ mapped schools & colleges",
+          description: "Search 2,700+ global & Indian schools & colleges",
         },
         {
-          label: "Compare",
-          href: "/compare",
-          description: "Compare pros, cons, fees & packages",
+          label: "Class 11th–12th Schools",
+          href: "/institutes?level=class_11_12",
+          description: "Compare CBSE, ICSE, State & IB senior secondary schools",
         },
         {
-          label: "Class 8-10th Board Guidance",
-          href: "/schools",
-          description: "Explore CBSE, ICSE & State Board schools",
+          label: "Graduation (UG Colleges)",
+          href: "/institutes?level=ug",
+          description: "B.Tech, MBBS, BBA, B.Sc, B.Com & Law degrees",
         },
         {
-          label: "Corporate Verified Placements",
-          href: "/colleges",
-          description: "Placements audited directly with recruiters",
+          label: "Post-Graduation (PG Colleges)",
+          href: "/institutes?level=pg",
+          description: "MBA, M.Tech, MD/MS, M.Sc & Master's programs",
+        },
+        {
+          label: "Ph.D & Research",
+          href: "/institutes?level=phd",
+          description: "Doctoral research institutes & central universities",
         },
       ],
     },
@@ -115,18 +120,6 @@ export default function Layout({ children }: LayoutProps) {
       href: "/blogs",
       icon: BookOpen,
       description: getText("nav_blogs_desc") || "Student articles, reviews, and admissions guides",
-      subItems: [
-        {
-          label: "All Community Articles",
-          href: "/blogs",
-          description: "City guides, college comparisons & tips",
-        },
-        {
-          label: "Write an Article",
-          href: "/blogs?write=1",
-          description: "Share your real campus & admission tips",
-        },
-      ],
     },
     {
       id: "career-guides",
@@ -412,22 +405,22 @@ export default function Layout({ children }: LayoutProps) {
               <ul className="space-y-1 text-xs text-muted-foreground">
                 <li>
                   <Link to="/institutes" className="hover:text-foreground">
-                    Directory (2,600+)
+                    All Institutes (2,700+)
                   </Link>
                 </li>
                 <li>
-                  <Link to="/compare" className="hover:text-foreground">
-                    Compare Colleges
+                  <Link to="/institutes?level=class_11_12" className="hover:text-foreground">
+                    Class 11th–12th Schools
                   </Link>
                 </li>
                 <li>
-                  <Link to="/schools" className="hover:text-foreground">
-                    Schools (Class 8–12)
+                  <Link to="/institutes?level=ug" className="hover:text-foreground">
+                    Graduation (UG Colleges)
                   </Link>
                 </li>
                 <li>
-                  <Link to="/colleges" className="hover:text-foreground">
-                    Verified Central Govt
+                  <Link to="/institutes?level=pg" className="hover:text-foreground">
+                    PG &amp; Ph.D Research
                   </Link>
                 </li>
               </ul>
@@ -438,7 +431,7 @@ export default function Layout({ children }: LayoutProps) {
               <ul className="space-y-1 text-xs text-muted-foreground">
                 <li>
                   <Link to="/jobs/by-goal" className="hover:text-foreground">
-                    900+ Career Goals
+                    1,000+ Career Goals
                   </Link>
                 </li>
                 <li>

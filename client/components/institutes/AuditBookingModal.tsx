@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Institute, submitOnSiteAuditRequest } from "@/lib/institutes-dataset";
+import { Institute, loadInstitutes, submitOnSiteAuditRequest } from "@/lib/institutes-dataset";
 import { FileCheck, Calendar, Info, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -26,6 +26,9 @@ export default function AuditBookingModal({
   onClose,
 }: AuditBookingModalProps) {
   const { toast } = useToast();
+  const allInstitutes = loadInstitutes();
+  const [selectedInstId, setSelectedInstId] = useState(institute?.id || "");
+  const [customInstName, setCustomInstName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [officialEmail, setOfficialEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -36,6 +39,13 @@ export default function AuditBookingModal({
   const [travelLodgingAgreed, setTravelLodgingAgreed] = useState(false);
   const [notes, setNotes] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  useEffect(() => {
+    setSelectedInstId(institute?.id || "");
+  }, [institute?.id, isOpen]);
+
+  const selectedInstitute = allInstitutes.find((i) => i.id === selectedInstId) || institute;
+  const resolvedInstituteName = selectedInstitute?.name || customInstName.trim() || "Unlisted Institute";
 
   // Compute minimum date (at least 3 days from today as requested in audio)
   const minDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
@@ -55,8 +65,8 @@ export default function AuditBookingModal({
     }
 
     submitOnSiteAuditRequest({
-      instituteId: institute?.id || "general",
-      instituteName: institute?.name || "Unlisted Institute",
+      instituteId: selectedInstId || institute?.id || "general",
+      instituteName: resolvedInstituteName,
       contactPerson,
       officialEmail,
       phone,
@@ -92,7 +102,7 @@ export default function AuditBookingModal({
             Schedule On-Site Physical Verification Audit
           </DialogTitle>
           <DialogDescription className="text-xs">
-            For: <strong className="text-foreground">{institute?.name || "Institute Audit Request"}</strong>
+            For: <strong className="text-foreground">{resolvedInstituteName}</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -133,6 +143,31 @@ export default function AuditBookingModal({
                   <strong>Expenses &amp; Contact:</strong> Auditor travel and lodging/meals are borne by the institute. Support helpline: <strong className="text-foreground">+91 96968 99600</strong> | <strong className="text-foreground">career.mapofficials@gmail.com</strong>.
                 </li>
               </ul>
+            </div>
+
+            <div>
+              <Label htmlFor="auditInstSelect">Select Institute Listed on Website</Label>
+              <select
+                id="auditInstSelect"
+                value={selectedInstId}
+                onChange={(e) => setSelectedInstId(e.target.value)}
+                className="w-full mt-1 px-3 py-2 border rounded-md bg-background text-xs"
+              >
+                <option value="">-- Choose Listed Institute (or type below if unlisted) --</option>
+                {allInstitutes.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.name} ({inst.location.city})
+                  </option>
+                ))}
+              </select>
+              {!selectedInstId && (
+                <Input
+                  placeholder="Or type your institution name & city if not listed..."
+                  value={customInstName}
+                  onChange={(e) => setCustomInstName(e.target.value)}
+                  className="mt-2 text-xs"
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

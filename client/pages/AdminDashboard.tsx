@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { formatPackageLPA } from "@/lib/institutes-dataset";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -1124,7 +1125,7 @@ export default function AdminDashboard() {
                           <div>Photos: <strong className="text-white">{inst.photos?.length || 0}</strong></div>
                           {inst.type !== "school" ? (
                             <>
-                              <div>Avg/Top: <strong className="text-blue-300">₹{inst.placement.averagePackageLPA} / ₹{inst.placement.highestPackageLPA}L</strong></div>
+                              <div>Avg/Top: <strong className="text-blue-300">{formatPackageLPA(inst.placement.averagePackageLPA)} / {formatPackageLPA(inst.placement.highestPackageLPA)}</strong></div>
                               <div>Claimed: <strong className="text-amber-300">{inst.placement.claimedPlacementRate ?? inst.placement.lastYearPlacementRate}% ({inst.placement.students?.length || 0} rec)</strong></div>
                             </>
                           ) : (

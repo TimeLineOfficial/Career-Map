@@ -585,14 +585,90 @@ export const extendedInterestDataset: ExtendedInterest[] = [
     growth_potential: "medium",
     salary_range: "₹3-10 LPA",
   },
-
-  // Add more categories and interests to reach 2000+
-  // Military & Defense (50 interests)
-  // Sports & Fitness (60 interests)
-  // Travel & Tourism (40 interests)
-  // Social Work & NGO (30 interests)
-  // Architecture & Urban Planning (70 interests)
-  // ... continue expanding to reach 2000+ total interests
+  {
+    id: "music_production",
+    name: "Music, Vocals & Audio Production",
+    category: "Creative Arts",
+    subcategory: "Music & Sound",
+    trending: true,
+    keywords: ["music", "singing", "guitar", "piano", "audio", "composer", "dj"],
+    related_skills: ["Vocal/Instrument Craft", "Logic Pro / Ableton", "Mixing & Mastering", "Copyright & Royalty Ops"],
+    career_paths: [
+      "Music Producer & Film Composer",
+      "Audio & Mastering Engineer",
+      "Independent Recording Artist (with BBA/BA Backup)",
+    ],
+    education_levels: ["B.Mus / BPA", "Audio Diploma", "BBA Backup"],
+    growth_potential: "medium",
+    salary_range: "₹4-35+ LPA",
+  },
+  {
+    id: "culinary_chef",
+    name: "Culinary Arts & Master Chef",
+    category: "Hospitality",
+    subcategory: "Culinary",
+    trending: true,
+    keywords: ["cooking", "chef", "baking", "pastry", "restaurant", "kitchen", "hotel"],
+    related_skills: ["Knife Craft", "Pastry Chemistry", "Menu Costing", "HACCP Hygiene"],
+    career_paths: [
+      "Executive Chef (5-Star Hotels)",
+      "Artisanal Pastry Chef",
+      "Cloud Kitchen / Restaurant Founder",
+    ],
+    education_levels: ["B.Sc Hospitality (NCHM JEE)", "BA Culinary Arts"],
+    growth_potential: "high",
+    salary_range: "₹4-40+ LPA",
+  },
+  {
+    id: "gaming_esports",
+    name: "Gaming, Esports & Game Design (With Safe Backup Degree)",
+    category: "Technology",
+    subcategory: "Interactive Media",
+    trending: true,
+    keywords: ["gaming", "esports", "valorant", "bgmi", "unity", "unreal", "streaming", "game developer"],
+    related_skills: ["Unity C# / Unreal C++", "Blender 3D", "Competitive VOD Analytics", "Broadcast Production"],
+    career_paths: [
+      "Game Developer (B.Tech CS Backup)",
+      "Esports Broadcast & League Manager (BBA Backup)",
+      "Technical Game Artist & Pro Analyst",
+    ],
+    education_levels: ["B.Tech CS (Safe Backup)", "B.Des Game Art", "BBA Esports"],
+    growth_potential: "high",
+    salary_range: "₹5-38 LPA",
+  },
+  {
+    id: "woodcraft_artisan",
+    name: "Woodcraft, Carpentry & Furniture Design",
+    category: "Creative Arts",
+    subcategory: "Fine Craft & Fabrication",
+    keywords: ["woodworking", "carpenter", "furniture", "woodcraft", "interior", "artisan", "cabinet"],
+    related_skills: ["Joinery & Turning", "Rhino / AutoCAD 3D", "CNC Fabrication", "Surface Finishing"],
+    career_paths: [
+      "Master Furniture Designer",
+      "Luxury Interior Millwork Contractor",
+      "Bespoke Architectural Woodwork Studio Founder",
+    ],
+    education_levels: ["B.Des Furniture (NID/CEPT)", "Skill India / Polytechnic"],
+    growth_potential: "medium",
+    salary_range: "₹4-28+ LPA",
+  },
+  {
+    id: "aviation_space",
+    name: "Commercial Aviation & Space Engineering",
+    category: "Engineering",
+    subcategory: "Aerospace & Flight",
+    trending: true,
+    keywords: ["pilot", "aviation", "flying", "space", "isro", "rockets", "aircraft", "aerospace"],
+    related_skills: ["Air Navigation", "Flight Meteorology", "Orbital Mechanics", "Propulsion Systems"],
+    career_paths: [
+      "Commercial Airline Pilot (DGCA CPL)",
+      "Aerospace & Propulsion Scientist (ISRO / Airbus)",
+      "Drone & Autonomous Flight Engineer",
+    ],
+    education_levels: ["12th PCM + CPL", "B.Tech Aerospace"],
+    growth_potential: "high",
+    salary_range: "₹12-65 LPA",
+  },
 ];
 
 // Helper function to search interests

@@ -16,6 +16,7 @@ import {
   getOwnershipBadgeLabel,
   hasVerifiedWhatsapp,
   resolveAssetUrl,
+  formatPackageLPA,
 } from "@/lib/institutes-dataset";
 import { getInstituteCourseBreakdowns } from "@/lib/course-economics";
 import SearchableCourseSelector from "./SearchableCourseSelector";
@@ -71,9 +72,11 @@ export default function InstituteDetailModal({
   const [photoFilter, setPhotoFilter] = useState<string>("all");
   const [photoTypeFilter, setPhotoTypeFilter] = useState<"all" | "highlight" | "ground_reality">("all");
   const [showVerificationDetails, setShowVerificationDetails] = useState(false);
+  const [rosterView, setRosterView] = useState<"all_time" | "recent">("all_time");
 
   useEffect(() => {
     setSelectedCourseId("all");
+    setRosterView("all_time");
   }, [institute?.id]);
 
   const courseBreakdowns = useMemo(
@@ -231,7 +234,7 @@ export default function InstituteDetailModal({
               >
                 <FileCheck className="h-3.5 w-3.5 text-blue-300 shrink-0" />
                 <span className="truncate">
-                  {isAuditVerified ? "Campus Audit Verified" : "Audit Pending"}
+                  {isAuditVerified ? "Campus Audited" : "Campus Audit Pending"}
                 </span>
               </div>
             </div>
@@ -331,8 +334,8 @@ export default function InstituteDetailModal({
                           <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                             Synced Placement ({selectedCourse.shortName}):
                           </span>
-                          <span>Avg <strong>₹{displayedAvgLPA}L</strong></span>
-                          <span>• High <strong>₹{displayedHighLPA}L</strong></span>
+                          <span>Avg <strong>{formatPackageLPA(displayedAvgLPA)}</strong></span>
+                          <span>• High <strong>{formatPackageLPA(displayedHighLPA)}</strong></span>
                           <span>• Rate <strong>{displayedRatePct}%</strong></span>
                         </div>
                         <button
@@ -384,10 +387,10 @@ export default function InstituteDetailModal({
                       {selectedCourse ? `${selectedCourse.shortName} Avg` : "Average Package"}
                     </div>
                     <div className="text-xl sm:text-2xl font-bold text-purple-950 dark:text-purple-100 mt-1">
-                      ₹{displayedAvgLPA} LPA
+                      {formatPackageLPA(displayedAvgLPA)}
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">
-                      Top: ₹{displayedHighLPA}L • Lowest: ₹{institute.placement.lowestPackageLPA ?? "N/A"}L
+                      Top: {formatPackageLPA(displayedHighLPA)} • Lowest: {formatPackageLPA(institute.placement.lowestPackageLPA)}
                     </div>
                   </div>
                 ) : (
@@ -678,7 +681,7 @@ export default function InstituteDetailModal({
                     <div className="p-3.5 border rounded-xl">
                       <span className="text-[11px] text-muted-foreground block">Top / Highest CTC</span>
                       <div className="text-xl font-bold mt-1 text-purple-600">
-                        ₹{displayedHighLPA} LPA
+                        {formatPackageLPA(displayedHighLPA)}
                       </div>
                     </div>
                     <div className="p-3.5 border rounded-xl">
@@ -686,38 +689,63 @@ export default function InstituteDetailModal({
                         {selectedCourse ? `${selectedCourse.shortName} Avg` : "Average CTC"}
                       </span>
                       <div className="text-xl font-bold mt-1 text-emerald-600">
-                        ₹{displayedAvgLPA} LPA
+                        {formatPackageLPA(displayedAvgLPA)}
                       </div>
                       {selectedCourse && (
                         <span className="text-[10px] text-muted-foreground">
-                          Overall Avg: ₹{institute.placement.averagePackageLPA}L
+                          Overall Avg: {formatPackageLPA(institute.placement.averagePackageLPA)}
                         </span>
                       )}
                     </div>
                     <div className="p-3.5 border rounded-xl">
                       <span className="text-[11px] text-muted-foreground block">Median CTC</span>
                       <div className="text-xl font-bold mt-1 text-indigo-600">
-                        ₹{displayedMedLPA} LPA
+                        {formatPackageLPA(displayedMedLPA)}
                       </div>
                     </div>
                     <div className="p-3.5 border rounded-xl">
                       <span className="text-[11px] text-muted-foreground block">Lowest CTC</span>
                       <div className="text-xl font-bold mt-1 text-slate-600 dark:text-slate-300">
-                        {institute.placement.lowestPackageLPA ? `₹${institute.placement.lowestPackageLPA} LPA` : "N/A"}
+                        {formatPackageLPA(institute.placement.lowestPackageLPA)}
                       </div>
                     </div>
                   </div>
 
                   {/* Student Placement Roster */}
+                  {(() => {
+                    const currentYear = new Date().getFullYear();
+                    const sortedAll = [...institute.placement.students].sort(
+                      (a, b) => (b.packageLPA || 0) - (a.packageLPA || 0)
+                    );
+                    const recentStudents = sortedAll.filter((st) => st.year >= currentYear - 1);
+                    const visibleRoster = (rosterView === "recent" ? recentStudents : sortedAll).slice(0, 20);
+                    return (
                   <div className="border rounded-xl p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-semibold text-sm flex items-center gap-2">
                         <Users className="h-4 w-4 text-blue-600" />
                         Placed Candidates & Top Offers Roster
                       </h4>
-                      <Badge variant="outline" className="text-xs">
-                        {institute.placement.students.length} Candidate Record(s)
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={rosterView === "all_time" ? "default" : "outline"}
+                          onClick={() => setRosterView("all_time")}
+                          className="h-7 px-2.5 text-[11px]"
+                        >
+                          All-Time Top Offers ({sortedAll.length})
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={rosterView === "recent" ? "default" : "outline"}
+                          onClick={() => setRosterView("recent")}
+                          className="h-7 px-2.5 text-[11px]"
+                        >
+                          Last Year ({recentStudents.length})
+                        </Button>
+                      </div>
                     </div>
 
                     {institute.placement.publicStudentsNotice && (
@@ -726,15 +754,17 @@ export default function InstituteDetailModal({
                       </div>
                     )}
 
-                    {institute.placement.students.length === 0 ? (
+                    {visibleRoster.length === 0 ? (
                       <p className="text-xs text-muted-foreground py-4 text-center">
-                        No individual student names published publicly on the official portal. Admins can add verified candidate records anytime.
+                        {rosterView === "recent" && sortedAll.length > 0
+                          ? `No ${currentYear - 1}–${currentYear} batch records uploaded yet. Switch to "All-Time Top Offers" above or update via Admin Panel.`
+                          : "No individual student names published publicly on the official portal. Admins can add verified candidate records anytime."}
                       </p>
                     ) : (
                       <>
                         {/* Mobile stacked candidate cards */}
                         <div className="space-y-2.5 md:hidden">
-                          {institute.placement.students.map((st) => (
+                          {visibleRoster.map((st) => (
                             <div
                               key={st.id}
                               className="border rounded-lg p-3 bg-card text-xs space-y-1.5"
@@ -766,7 +796,7 @@ export default function InstituteDetailModal({
                                 <div>
                                   <span className="text-muted-foreground block">Package</span>
                                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                                    {st.packageLPA ? `₹${st.packageLPA} LPA` : "Undisclosed"}
+                                    {st.packageLPA ? formatPackageLPA(st.packageLPA) : "Undisclosed"}
                                   </span>
                                 </div>
                                 <div className="col-span-2">
@@ -785,17 +815,17 @@ export default function InstituteDetailModal({
                               <div>Candidate Name</div>
                               <div>Company Placed</div>
                               <div>Post / Role</div>
-                              <div>Package (LPA)</div>
+                              <div>Package</div>
                               <div>Placed Date / Year</div>
                               <div>Status</div>
                             </div>
-                            {institute.placement.students.map((st) => (
+                            {visibleRoster.map((st) => (
                               <div key={st.id} className="grid grid-cols-6 p-3 items-center gap-2 hover:bg-muted/30 transition-colors">
                                 <div className="font-semibold text-foreground">{st.studentName}</div>
                                 <div className="text-blue-700 dark:text-blue-300 font-medium">{st.company}</div>
                                 <div>{st.role}</div>
                                 <div className="font-bold text-emerald-700 dark:text-emerald-400">
-                                  {st.packageLPA ? `₹${st.packageLPA} LPA` : "Undisclosed"}
+                                  {st.packageLPA ? formatPackageLPA(st.packageLPA) : "Undisclosed"}
                                 </div>
                                 <div className="text-muted-foreground">{st.placedDate || st.year}</div>
                                 <div>
@@ -816,6 +846,8 @@ export default function InstituteDetailModal({
                       </>
                     )}
                   </div>
+                    );
+                  })()}
                 </div>
               )}
             </TabsContent>
@@ -998,14 +1030,18 @@ export default function InstituteDetailModal({
                     }`}
                     onClick={() => setPhotoTypeFilter("ground_reality")}
                   >
-                    🔍 Audited Labs & Reality
+                    🔍 Audit Pictures
                   </Button>
                 </div>
               </div>
 
               {filteredPhotos.length === 0 ? (
                 <div className="text-center py-10 text-muted-foreground text-xs">
-                  No photos uploaded for this category yet.
+                  {photoTypeFilter === "ground_reality"
+                    ? isAuditVerified
+                      ? "Audit pictures not uploaded yet."
+                      : "Campus not audited yet."
+                    : "No photos uploaded for this category yet."}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
