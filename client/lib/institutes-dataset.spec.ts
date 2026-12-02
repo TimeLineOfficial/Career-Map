@@ -7,6 +7,8 @@ import {
   isAlwaysVerifiedInstitution,
   compareInstitutes,
   queryInstitutes,
+  formatPackageLPA,
+  formatBudgetINR,
 } from "./institutes-dataset";
 import { EXTENDED_CAREER_GOALS_900 } from "./career-goals-900";
 import { CAREERMAP_LANGUAGES } from "./languages-catalog";
@@ -140,5 +142,13 @@ describe("institutes-dataset governance, expansion & persistence", () => {
     expect(schoolStreams.length).toBeGreaterThanOrEqual(4);
     const intlAll = queryInstitutes({ country: "International" });
     expect(intlAll.length).toBeGreaterThanOrEqual(300);
+
+    expect(formatPackageLPA(128)).toBe("₹1.28 Cr");
+    expect(formatPackageLPA(18.5)).toBe("₹18.5 LPA");
+    expect(formatBudgetINR(50000)).toBe("₹50K");
+    expect(formatBudgetINR(800000)).toBe("₹8L");
+    expect(formatBudgetINR(10000000)).toBe("₹1 Cr");
+    const upTo1Cr = queryInstitutes({ maxFee: 10000000 });
+    expect(upTo1Cr.length).toBeGreaterThanOrEqual(queryInstitutes({ maxFee: 5000000 }).length);
   });
 });

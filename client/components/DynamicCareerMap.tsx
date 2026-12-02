@@ -29,6 +29,7 @@ import {
   queryInstitutes,
   getAvailableCountries,
   formatPackageLPA,
+  formatBudgetINR,
 } from "@/lib/institutes-dataset";
 
 interface CareerMapProps {
@@ -1415,7 +1416,7 @@ export default function DynamicCareerMap({
                     Find Colleges &amp; Schools for This Stage Within Your Budget
                   </div>
                   <Badge variant="outline" className="text-[11px]">
-                    Max Tuition: ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}/yr
+                    Max Tuition: {formatBudgetINR(maxBudgetINR)}/yr
                   </Badge>
                 </div>
 
@@ -1453,15 +1454,15 @@ export default function DynamicCareerMap({
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-muted-foreground flex justify-between mb-1">
-                      <span>Annual Fee Slider</span>
+                      <span>Annual Fee Slider (up to ₹1 Cr)</span>
                       <span className="font-bold text-blue-600">
-                        ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}
+                        {formatBudgetINR(maxBudgetINR)}
                       </span>
                     </label>
                     <input
                       type="range"
                       min={50000}
-                      max={5000000}
+                      max={10000000}
                       step={50000}
                       value={maxBudgetINR}
                       onChange={(e) => setMaxBudgetINR(Number(e.target.value))}

@@ -527,6 +527,8 @@ create table if not exists public.institute_overrides (
 );
 
 alter table public.institute_overrides enable row level security;
+drop policy if exists "deny_all_overrides" on public.institute_overrides;
+create policy "deny_all_overrides" on public.institute_overrides for all using (false) with check (false);
 
 create or replace function public.get_institute_overrides()
 returns table(id text, payload jsonb)
@@ -560,3 +562,6 @@ $$;
 
 grant execute on function public.get_institute_overrides() to anon, authenticated;
 grant execute on function public.upsert_institute_override(text, jsonb) to anon, authenticated;
+
+-- Reload PostgREST schema cache so new RPC endpoints activate immediately
+notify pgrst, 'reload schema';

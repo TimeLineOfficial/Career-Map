@@ -691,8 +691,8 @@ export default function InstitutesDirectory() {
             </div>
           </div>
 
-          {/* Granular Filter Row: Board, Country/Global, Ownership, Toggles, Sort */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-2 border-t text-xs">
+          {/* Granular Filter Row: Board, Country/Global, Ownership, Max Fee, Toggles, Sort */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-2 pt-2 border-t text-xs">
             {/* Board Selector */}
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground">Board Affiliation</label>
@@ -742,6 +742,25 @@ export default function InstitutesDirectory() {
                 <option value="deemed">Deemed University</option>
                 <option value="private">Private Institution</option>
                 <option value="international">International / Global</option>
+              </select>
+            </div>
+
+            {/* Max Fee Budget (up to ₹1 Cr/yr) */}
+            <div>
+              <label className="text-[10px] font-semibold text-muted-foreground">Max Fee / Yr</label>
+              <select
+                value={maxFee}
+                onChange={(e) => setMaxFee(Number(e.target.value))}
+                className="w-full mt-0.5 h-8 px-2 border rounded-md bg-background text-xs"
+              >
+                <option value={0}>Any Budget</option>
+                <option value={100000}>Under ₹1L/yr</option>
+                <option value={250000}>Under ₹2.5L/yr</option>
+                <option value={500000}>Under ₹5L/yr</option>
+                <option value={1500000}>Under ₹15L/yr</option>
+                <option value={3500000}>Under ₹35L/yr</option>
+                <option value={5000000}>Under ₹50L/yr</option>
+                <option value={10000000}>Under ₹1 Cr/yr</option>
               </select>
             </div>
 

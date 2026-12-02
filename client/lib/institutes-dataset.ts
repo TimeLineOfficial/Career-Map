@@ -364,6 +364,19 @@ export function formatPackageLPA(lpa?: number | null): string {
   return `₹${Number(lpa.toFixed(2))} LPA`;
 }
 
+/**
+ * Formats an annual tuition/budget INR amount compactly up to Crores (e.g. 50000 -> ₹50K, 800000 -> ₹8L, 10000000 -> ₹1 Cr).
+ */
+export function formatBudgetINR(amount: number): string {
+  if (amount >= 10000000) {
+    return `₹${Number((amount / 10000000).toFixed(2))} Cr`;
+  }
+  if (amount >= 100000) {
+    return `₹${Number((amount / 100000).toFixed(1))}L`;
+  }
+  return `₹${Math.round(amount / 1000)}K`;
+}
+
 export function hasVerifiedWhatsapp(whatsapp?: string, phone?: string): boolean {
   const raw = (whatsapp || "").trim();
   if (!raw) return false;
@@ -1842,6 +1855,7 @@ export async function syncInstituteOverridesFromCloud(): Promise<boolean> {
       }
       if (changed) {
         localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+        invalidateInstitutesCache();
         window.dispatchEvent(new CustomEvent("institutes-updated"));
       }
       return changed;

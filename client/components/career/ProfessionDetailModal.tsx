@@ -27,6 +27,7 @@ import {
   queryInstitutes,
   getAvailableCountries,
   formatPackageLPA,
+  formatBudgetINR,
   EducationLevel,
 } from "@/lib/institutes-dataset";
 
@@ -429,7 +430,7 @@ export default function ProfessionDetailModal({
                   Institutes Matching Your City & Annual Budget
                 </div>
                 <Badge variant="outline" className="text-[10px]">
-                  Max Budget: ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}/yr
+                  Max Budget: {formatBudgetINR(maxBudgetINR)}/yr
                 </Badge>
               </div>
 
@@ -475,15 +476,15 @@ export default function ProfessionDetailModal({
 
                 <div>
                   <label className="text-[10px] font-semibold text-muted-foreground flex justify-between mb-1">
-                    <span>Annual Fee Limit</span>
+                    <span>Annual Fee Limit (up to ₹1 Cr)</span>
                     <span className="font-bold text-blue-600">
-                      ₹{maxBudgetINR >= 100000 ? `${(maxBudgetINR / 100000).toFixed(1)}L` : `${(maxBudgetINR / 1000).toFixed(0)}K`}
+                      {formatBudgetINR(maxBudgetINR)}
                     </span>
                   </label>
                   <input
                     type="range"
                     min={50000}
-                    max={5000000}
+                    max={10000000}
                     step={50000}
                     value={maxBudgetINR}
                     onChange={(e) => setMaxBudgetINR(Number(e.target.value))}
