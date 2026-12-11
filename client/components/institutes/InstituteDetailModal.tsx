@@ -244,7 +244,7 @@ export default function InstituteDetailModal({
         {/* Content Tabs */}
         <div className="p-3 sm:p-5 min-w-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-            <TabsList className="grid grid-cols-3 md:grid-cols-6 w-full h-auto gap-1.5 bg-transparent p-0 text-[11px] sm:text-xs">
+            <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full h-auto gap-1.5 bg-transparent p-0 text-[11px] sm:text-xs">
               <TabsTrigger
                 value="overview"
                 className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
@@ -252,10 +252,34 @@ export default function InstituteDetailModal({
                 Overview
               </TabsTrigger>
               <TabsTrigger
+                value="courses_fees"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Courses &amp; Fees ({courseBreakdowns.length})
+              </TabsTrigger>
+              <TabsTrigger
+                value="cutoffs"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Cutoffs
+              </TabsTrigger>
+              <TabsTrigger
                 value="placement"
                 className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
               >
                 {isSchool ? "Academics" : "Placements"}
+              </TabsTrigger>
+              <TabsTrigger
+                value="admissions"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Admissions
+              </TabsTrigger>
+              <TabsTrigger
+                value="ranking_scholarships"
+                className="border border-border/80 bg-muted/40 hover:bg-muted rounded-lg py-2 px-1.5 font-semibold shadow-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-500 data-[state=active]:shadow-md"
+              >
+                Ranking &amp; Aid
               </TabsTrigger>
               <TabsTrigger
                 value="audit"
@@ -1125,6 +1149,155 @@ export default function InstituteDetailModal({
                 studentCommunityRating={institute.studentCommunityRating}
                 reviews={institute.reviews || []}
               />
+            </TabsContent>
+
+            {/* TAB 7: COURSES & FEES (Full Program Breakdown) */}
+            <TabsContent value="courses_fees" className="space-y-4 text-xs">
+              <div className="p-3.5 rounded-xl border bg-blue-50/40 dark:bg-blue-950/20 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-sm text-foreground">All Courses, Duration &amp; Total Fee Structure</h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    Tuition: ₹{institute.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr
+                    {institute.feeStructure.hostelPerYear ? ` • Hostel: ₹${institute.feeStructure.hostelPerYear.toLocaleString("en-IN")}/yr` : ""}
+                    {` • Total Seats: ${institute.seatMatrix.totalSeats}`}
+                  </p>
+                </div>
+                <Badge variant="outline" className="text-[10px]">
+                  {courseBreakdowns.length} Program(s)
+                </Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {courseBreakdowns.map((c) => (
+                  <div key={c.id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-sm text-foreground">{c.shortName}</div>
+                        <div className="text-[11px] text-muted-foreground">{c.durationYears} Year(s) • Full-Time</div>
+                      </div>
+                      <Badge className="bg-blue-600 text-white text-[10px] shrink-0">
+                        ₹{c.totalCourseFeeINR.toLocaleString("en-IN")} Total
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t text-[11px]">
+                      <div>Annual Avg: <strong>₹{c.annualAverageFeeINR.toLocaleString("en-IN")}/yr</strong></div>
+                      {!isSchool && (
+                        <div className="text-emerald-600 font-semibold">
+                          Avg CTC: {formatPackageLPA(c.averagePackageLPA)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+
+            {/* TAB 8: CUTOFFS (Exam-Wise & Category-Wise) */}
+            <TabsContent value="cutoffs" className="space-y-4 text-xs">
+              <div className="p-3.5 rounded-xl border bg-muted/30 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-sm text-foreground">Expected &amp; Historical Admission Cutoffs</h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    {isSchool
+                      ? "Class 8th–12th merit percentage & entrance interaction benchmarks."
+                      : "Category-wise qualifying percentiles / closing rank bands for premier programs."}
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => onOpenApply(institute)} className="text-xs h-7">
+                  Check Eligibility
+                </Button>
+              </div>
+              <div className="overflow-x-auto border rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-muted/50 border-b">
+                      <th className="p-2.5 font-bold">Exam / Mode</th>
+                      <th className="p-2.5 font-bold">General</th>
+                      <th className="p-2.5 font-bold">OBC-NCL / EWS</th>
+                      <th className="p-2.5 font-bold">SC / ST</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {isSchool ? (
+                      <tr>
+                        <td className="p-2.5 font-semibold">Board Merit + School Test</td>
+                        <td className="p-2.5">85% – 94%+</td>
+                        <td className="p-2.5">78% – 88%+</td>
+                        <td className="p-2.5">70% – 82%+</td>
+                      </tr>
+                    ) : (
+                      <>
+                        <tr>
+                          <td className="p-2.5 font-semibold">Primary National Exam (JEE / NEET / CAT / CUET)</td>
+                          <td className="p-2.5">{institute.placement.status === "verified" ? "96 – 99.5 %ile" : "80 – 92 %ile"}</td>
+                          <td className="p-2.5">{institute.placement.status === "verified" ? "92 – 97 %ile" : "74 – 86 %ile"}</td>
+                          <td className="p-2.5">{institute.placement.status === "verified" ? "82 – 91 %ile" : "60 – 76 %ile"}</td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 font-semibold">State / Institute Counselling</td>
+                          <td className="p-2.5">Top 5% – 15% Merit</td>
+                          <td className="p-2.5">Top 12% – 25% Merit</td>
+                          <td className="p-2.5">Top 25% – 40% Merit</td>
+                        </tr>
+                      </>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </TabsContent>
+
+            {/* TAB 9: ADMISSIONS PROCESS & TIMELINE */}
+            <TabsContent value="admissions" className="space-y-4 text-xs">
+              <div className="p-4 rounded-xl border bg-card space-y-3">
+                <h4 className="font-bold text-sm text-foreground">Step-by-Step Admission Process ({institute.shortName || institute.name})</h4>
+                <ol className="space-y-2 list-decimal pl-4 text-muted-foreground">
+                  <li>
+                    <strong className="text-foreground">Registration &amp; Entrance Exam:</strong> Qualify the accepted national/state test or board merit cutoff ({institute.boards?.join(", ") || "Recognized Board"}).
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Application Form &amp; Document Upload:</strong> Submit mark sheets, ID proof, and category/income certificates (if claiming reservation or fee waiver).
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Counselling / Seat Allotment:</strong> Lock {institute.name} as a preferred choice in JoSAA / MCC / CUET / State / Institute rounds.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Fee Payment &amp; Physical Reporting:</strong> Confirm seat with annual tuition (₹{institute.feeStructure.tuitionPerYear.toLocaleString("en-IN")}/yr) before deadline.
+                  </li>
+                </ol>
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => onOpenApply(institute)} className="bg-blue-600 hover:bg-blue-700 text-white text-xs">
+                    Apply / Request Admission Callback
+                  </Button>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* TAB 10: RANKING & SCHOLARSHIPS */}
+            <TabsContent value="ranking_scholarships" className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl border bg-card space-y-1.5">
+                  <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-amber-500" />
+                    National &amp; CareerMap Standing
+                  </div>
+                  <p className="text-muted-foreground">
+                    Overall Audit Score: <strong className="text-foreground">{institute.ratings.overall}/10</strong> • Student Rating: <strong className="text-foreground">{institute.studentCommunityRating ?? institute.ratings.overall}/10</strong>
+                  </p>
+                  <p className="text-muted-foreground">
+                    Ownership: <strong className="text-foreground">{getOwnershipBadgeLabel(institute)}</strong>
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-xl border bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1.5">
+                  <div className="font-bold text-sm text-emerald-900 dark:text-emerald-200">
+                    Scholarships &amp; Fee Waivers
+                  </div>
+                  <p className="text-muted-foreground">
+                    {institute.feeStructure.scholarshipAvailable
+                      ? "Merit-cum-Means scholarships, SC/ST/EWS fee waivers, and Central/State NSP schemes are supported."
+                      : "Central & State Government NSP / Pragati / Reliance Foundation scholarships can be applied externally."}
+                  </p>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
 

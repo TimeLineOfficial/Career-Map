@@ -274,7 +274,8 @@ export default function Index() {
             {coreFeatures.map((feature, index) => (
               <Card
                 key={index}
-                className="group relative overflow-hidden border border-border/80 hover:border-blue-500/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm min-h-[132px] sm:min-h-[154px]"
+                onClick={() => navigate(feature.href)}
+                className="group relative overflow-hidden border border-border/80 hover:border-blue-500/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between bg-card/95 backdrop-blur-sm min-h-[132px] sm:min-h-[154px] cursor-pointer"
               >
                 <div className="absolute inset-0 bg-blue-500/[0.02] group-hover:bg-blue-500/[0.05] transition-colors" />
 
