@@ -92,6 +92,26 @@ export default function EnhancedNavigation() {
           description: "Discover careers matching Indian subjects & passions",
         },
         {
+          label: "Exams Hub (Dates & Cutoffs)",
+          href: "/exams",
+          description: "JEE, NEET, CAT, CLAT, GATE, CUET & SAT dates and syllabus",
+        },
+        {
+          label: "College & Rank Predictor",
+          href: "/predictor",
+          description: "Free rank estimator & college shortlist (no login needed)",
+        },
+        {
+          label: "Scholarships & Grants",
+          href: "/scholarships",
+          description: "Govt, CSR, Merit-cum-Means & global scholarships",
+        },
+        {
+          label: "Student Q&A Community",
+          href: "/qa",
+          description: "Ask & answer admission, exam & placement questions",
+        },
+        {
           label: "10 Student Tools",
           href: "/tools",
           description: "Cutoff predictor, Loan EMI, Study Abroad & Campus Notes",

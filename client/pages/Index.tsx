@@ -19,6 +19,12 @@ import {
   Scale,
   ShieldCheck,
   Star,
+  ChevronLeft,
+  ChevronRight,
+  Award,
+  Calculator,
+  MessageSquare,
+  Sparkles,
 } from "lucide-react";
 import { useDataStore } from "@/lib/data-service";
 import type { Institute } from "@/lib/institutes-dataset";
@@ -31,6 +37,51 @@ export default function Index() {
   const [allInstitutes, setAllInstitutes] = useState<Institute[]>([]);
   const [selectedInstitute, setSelectedInstitute] = useState<Institute | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [slidePaused, setSlidePaused] = useState(false);
+
+  const spotlightSlides = [
+    {
+      badge: "Free Rank & College Predictor",
+      title: "Predict Your JEE, NEET, CAT, CUET & CLAT Rank",
+      subtitle: "Enter expected marks and view Dream, Moderate & High-Chance colleges — zero login gate.",
+      cta: "Open Predictor",
+      href: "/predictor",
+      gradient: "from-blue-700 via-indigo-700 to-purple-800",
+    },
+    {
+      badge: "2026–27 Entrance Alerts",
+      title: "Exams Hub: Dates, Syllabus, Patterns & Cutoffs",
+      subtitle: "Track JEE Main, JEE Advanced, NEET-UG, CAT, GATE, CLAT, UCEED, NDA & Digital SAT.",
+      cta: "Explore Exams",
+      href: "/exams",
+      gradient: "from-indigo-700 via-violet-700 to-fuchsia-800",
+    },
+    {
+      badge: "Financial Aid",
+      title: "Scholarships & Grants (Govt, CSR & Abroad)",
+      subtitle: "PM-USP, Reliance Foundation, DST INSPIRE, FFE, AICTE Pragati, Chevening & DAAD.",
+      cta: "View Scholarships",
+      href: "/scholarships",
+      gradient: "from-emerald-700 via-teal-700 to-cyan-800",
+    },
+    {
+      badge: "Open Student Forum",
+      title: "Ask & Answer Admission, Cutoff & Placement Questions",
+      subtitle: "Get peer & mentor answers on counselling rounds, fee budgets, and campus reality.",
+      cta: "Open Q&A Forum",
+      href: "/qa",
+      gradient: "from-slate-800 via-blue-900 to-indigo-900",
+    },
+  ];
+
+  useEffect(() => {
+    if (slidePaused) return;
+    const id = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % spotlightSlides.length);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [slidePaused, spotlightSlides.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -289,6 +340,100 @@ export default function Index() {
               </div>
               <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{getText("stat_students")}</div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Animated Spotlight Slideshow & Big-Stack Quick Launchers */}
+      <section className="py-4 sm:py-6 border-b border-border/40 bg-muted/20">
+        <div className="container px-3 sm:px-4 max-w-6xl mx-auto space-y-3">
+          {/* Interactive Auto-Playing Slideshow */}
+          <div
+            onMouseEnter={() => setSlidePaused(true)}
+            onMouseLeave={() => setSlidePaused(false)}
+            className={`relative rounded-2xl bg-gradient-to-r ${spotlightSlides[activeSlide].gradient} text-white p-4 sm:p-6 shadow-md overflow-hidden transition-all duration-500`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+              <div className="space-y-1 max-w-2xl">
+                <Badge className="bg-white/20 text-white border-white/30 text-[10px] font-semibold">
+                  <Sparkles className="h-3 w-3 mr-1 text-amber-300" />
+                  {spotlightSlides[activeSlide].badge}
+                </Badge>
+                <h2 className="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+                  {spotlightSlides[activeSlide].title}
+                </h2>
+                <p className="text-[11px] sm:text-xs text-white/85 leading-snug">
+                  {spotlightSlides[activeSlide].subtitle}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link to={spotlightSlides[activeSlide].href}>
+                  <Button size="sm" className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs h-8 px-3.5 gap-1">
+                    {spotlightSlides[activeSlide].cta}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Slideshow Controls & Dots */}
+            <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/15">
+              <div className="flex items-center gap-1.5">
+                {spotlightSlides.map((s, i) => (
+                  <button
+                    key={s.href}
+                    type="button"
+                    aria-label={`Go to slide ${i + 1}`}
+                    onClick={() => setActiveSlide(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      activeSlide === i ? "w-6 bg-amber-400" : "w-1.5 bg-white/40 hover:bg-white/70"
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Previous slide"
+                  onClick={() => setActiveSlide((prev) => (prev - 1 + spotlightSlides.length) % spotlightSlides.length)}
+                  className="p-1 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next slide"
+                  onClick={() => setActiveSlide((prev) => (prev + 1) % spotlightSlides.length)}
+                  className="p-1 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Dedicated Big-Stack Page Launchers */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            {[
+              { title: "Exams Hub", desc: "Dates, Syllabus & Cutoffs", href: "/exams", icon: Award, color: "text-indigo-600" },
+              { title: "Rank & College Predictor", desc: "JEE, NEET, CAT, CUET, CLAT", href: "/predictor", icon: Calculator, color: "text-blue-600" },
+              { title: "Scholarships", desc: "Govt, CSR & Global Grants", href: "/scholarships", icon: ShieldCheck, color: "text-emerald-600" },
+              { title: "Student Q&A", desc: "Ask & Answer Openly", href: "/qa", icon: MessageSquare, color: "text-purple-600" },
+            ].map((item) => (
+              <Link key={item.href} to={item.href}>
+                <Card className="hover:border-blue-500/50 hover:shadow-sm transition-all duration-200 hover:-translate-y-0.5 h-full">
+                  <CardContent className="p-3 flex items-center gap-2.5">
+                    <div className="p-2 rounded-lg bg-muted/60 shrink-0">
+                      <item.icon className={`h-4 w-4 ${item.color}`} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-foreground truncate">{item.title}</div>
+                      <div className="text-[10px] text-muted-foreground truncate">{item.desc}</div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

@@ -18,6 +18,10 @@ const InstitutesDirectory = lazy(() => import("./pages/InstitutesDirectory"));
 const InstituteCompare = lazy(() => import("./pages/InstituteCompare"));
 const CommunityBlogs = lazy(() => import("./pages/CommunityBlogs"));
 const StudentTools = lazy(() => import("./pages/StudentTools"));
+const ExamsHub = lazy(() => import("./pages/ExamsHub"));
+const CollegeRankPredictor = lazy(() => import("./pages/CollegeRankPredictor"));
+const ScholarshipsHub = lazy(() => import("./pages/ScholarshipsHub"));
+const StudentQAForum = lazy(() => import("./pages/StudentQAForum"));
 
 const queryClient = new QueryClient();
 
@@ -88,6 +92,10 @@ export default function App() {
                 <Route path="/latest-jobs" element={<Navigate to="/jobs" replace />} />
                 <Route path="/career-map" element={<InteractiveCareerMap />} />
                 <Route path="/tools" element={<StudentTools />} />
+                <Route path="/exams" element={<ExamsHub />} />
+                <Route path="/predictor" element={<CollegeRankPredictor />} />
+                <Route path="/scholarships" element={<ScholarshipsHub />} />
+                <Route path="/qa" element={<StudentQAForum />} />
 
                 {/* Community & Student Articles */}
                 <Route path="/blogs" element={<CommunityBlogs />} />
